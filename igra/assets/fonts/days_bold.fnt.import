@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://ev68rn33gaml"
+path="res://.godot/imported/days_bold.fnt-567a60f5359436d005fda1a50c590594.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/days_bold.fnt"
+dest_files=["res://.godot/imported/days_bold.fnt-567a60f5359436d005fda1a50c590594.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

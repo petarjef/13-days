@@ -1,0 +1,10 @@
+# Repo je javan: ovde ide samo igra. Beleske, crtezi i izvozi ostaju na racunaru.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/igra/
+
+/igra/.godot/
+# pravo pismo ne sme da se procita pre kraja igre
+/igra/letter.txt

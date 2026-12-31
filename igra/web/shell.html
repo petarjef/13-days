@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2b2f4c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="$GODOT_PROJECT_NAME">
+<title>$GODOT_PROJECT_NAME</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #2b2f4c; }
+body, #canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#canvas { display: block; position: absolute; top: 0; left: 0; outline: none; }
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #2b2f4c; }
+#start img { image-rendering: pixelated; display: block; }
+#start [hidden] { display: none; }
+#bridge { display: flex; }
+#tap { border: 2px solid #1e2038; background: #e8cd97; padding: 14px 28px; }
+#tap:active { background: #f8ebc9; }
+#error { max-width: 30em; margin: 0 24px; color: #e4e0dc; font: 16px/1.4 system-ui, sans-serif; text-align: center; white-space: pre-line; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Your browser cannot show this game.</canvas>
+<div id="start">
+	<div id="bridge"></div>
+	<img id="loading" src="loading.png" alt="Loading">
+	<button id="tap" hidden><img src="tap.png" alt="Tap to play"></button>
+	<img id="home" src="home.png" alt="For full screen: tap Share, then Add to Home Screen." hidden>
+	<div id="error" hidden></div>
+</div>
+<noscript>This game needs JavaScript.</noscript>
+<script src="$GODOT_URL"></script>
+<script>
+(() => {
+	const CONFIG = $GODOT_CONFIG;
+	const DAYS = 13;
+	const $ = (id) => document.getElementById(id);
+	const ua = navigator.userAgent;
+	const page = document.documentElement;
+
+	// Isto pravilo kao u igri (settings.gd): telefon, tablet, i iPad koji se predstavlja kao Mac.
+	const iPhone = /iPhone|iPod/.test(ua);
+	const phone = iPhone || /Android|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || matchMedia('(pointer: coarse)').matches;
+	const installed = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+	const goFull = page.requestFullscreen || page.webkitRequestFullscreen;
+
+	// Slike se uvecavaju celim brojem, da pikseli ostanu ostri.
+	// Ceo broj je u tackama ekrana, a ne stranice: telefon ima dve do cetiri tacke na jednu tacku stranice.
+	const dots = devicePixelRatio || 1;
+	const room = Math.min(innerWidth, innerHeight * 1.6);
+	const zoom = Math.max(1, Math.min(4, Math.floor(room / 240 * dots) / dots));            // most
+	const zoomText = Math.max(1, Math.min(3, Math.floor(room / 160 * dots) / dots));        // natpisi su uzi, pa mogu da budu veci
+	const fit = (img, k = zoomText) => {
+		const set = () => { img.style.width = img.naturalWidth * k + 'px'; };
+		img.complete && img.naturalWidth ? set() : img.addEventListener('load', set);
+	};
+	document.querySelectorAll('#start img').forEach((img) => fit(img));
+
+	const blocks = Array.from({ length: DAYS }, (_, i) => {
+		const img = new Image();
+		fit(img, zoom);
+		img.src = 'ghost.png';
+		img.alt = '';
+		img.style.marginLeft = i ? -2 * zoom + 'px' : 0;      // susedni blokovi dele ivicu, kao u igri
+		$('bridge').append(img);
+		return img;
+	});
+	const built = (n) => blocks.forEach((b, i) => {
+		if (i < n && !b.dataset.on) {
+			b.dataset.on = '1';
+			b.src = 'block.png';
+		}
+	});
+
+	function fail(err) {
+		console.error(err);
+		$('loading').hidden = true;
+		$('tap').hidden = true;
+		$('error').hidden = false;
+		$('error').textContent = 'The game could not start. Check the connection and reload the page.\n\n' + (err && err.message || err || '');
+	}
+
+	// Preko celog ekrana i polozeno, gde telefon to dozvoljava (Android, iPad). Radi samo iz dodira.
+	function fullscreen() {
+		if (!phone || installed || !goFull || document.fullscreenElement || document.webkitFullscreenElement) {
+			return;
+		}
+		Promise.resolve(goFull.call(page, { navigationUI: 'hide' }))
+			.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'))
+			.catch(() => {});
+	}
+
+	for (const e of ['contextmenu', 'gesturestart', 'dblclick']) {
+		document.addEventListener(e, (ev) => ev.preventDefault());
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+	if (missing.length) {
+		fail('This browser is missing: ' + missing.join(', '));
+		return;
+	}
+
+	const pack = CONFIG.mainPack || CONFIG.executable + '.pck';
+	const total = Object.values(CONFIG.fileSizes).reduce((a, b) => a + b, 0);
+	const engine = new Engine(Object.assign(CONFIG, {
+		onProgress: (now) => built(Math.floor(Math.min(now / total, 1) * DAYS)),
+	}));
+
+	function play() {
+		$('tap').disabled = true;
+		engine.start({ args: ['--main-pack', pack].concat(CONFIG.args) }).then(() => {
+			$('start').remove();
+			$('canvas').focus();
+			if (phone) {
+				// posle izlaska iz punog ekrana (dugme Nazad na Androidu) sledeci dodir ga vraca
+				document.addEventListener('touchend', fullscreen, { passive: true });
+			}
+		}).catch(fail);
+	}
+
+	Promise.all([engine.init(CONFIG.executable), engine.preloadFile(pack, pack)]).then(() => {
+		built(DAYS);
+		if (!phone) {
+			play();
+			return;
+		}
+		$('loading').hidden = true;
+		$('tap').hidden = false;
+		$('home').hidden = installed || !!goFull || !iPhone;
+		$('tap').addEventListener('click', () => {
+			fullscreen();
+			play();
+		}, { once: true });
+	}).catch(fail);
+
+	// Napredak se cuva u browseru; ovo ga moli da ga ne brise kad ponestane mesta.
+	if (navigator.storage && navigator.storage.persist) {
+		navigator.storage.persist().catch(() => {});
+	}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+extends Node
+## Zvukovi menija i nivoa. Muzika dolazi kasnije, na bus "Music".
+
+const NAMES: Array[String] = ["move", "select", "back", "bloom", "flip", "block", "lose", "crack", "splash", "chest",
+	"jump", "land", "stomp", "coin", "honk", "ring", "crash", "engine", "skid", "hurt", "checkpoint", "color", "alley", "artifact", "win", "hop",
+	"gust", "slam", "bark", "button",
+	"unlock", "copy", "ding", "lift",
+	"bell", "tick", "alarm", "shelf", "thud", "creak",
+	"jump2", "coo", "flap", "flock", "goose", "paddle", "eat", "steal",
+	"dingdong", "doll", "dollbreak", "shutter", "buzz", "cash", "boing", "swish",
+	"specs_on", "specs_off", "zip", "hoot", "spotted", "star1", "star2", "star3", "star4", "star5", "star6", "star7",
+	"steam", "bubble", "drip", "crunch", "flood", "lever", "shop", "wrong", "reel", "snap", "slap", "clap"]
+
+var _players: Dictionary[String, AudioStreamPlayer] = {}
+
+
+func _ready() -> void:
+	for n in NAMES:
+		var p := AudioStreamPlayer.new()
+		p.stream = load("res://assets/sfx/%s.wav" % n)
+		p.bus = "SFX"
+		p.max_polyphony = 3
+		add_child(p)
+		_players[n] = p
+
+
+func play(sound: String, volume := 1.0) -> void:
+	_players[sound].volume_db = linear_to_db(clampf(volume, 0.001, 1.0))
+	_players[sound].play()
