@@ -36,6 +36,11 @@ func move(delta: float) -> void:
 		level.fx.burst(position + Vector2(-dir * 18.0, -2), 1, Color.WHITE, 40.0, 160.0, 2, 0.3)
 
 
+## Kojom brzinom klizi (0 dok se okrece).
+func going() -> float:
+	return 0.0 if _turn > 0.0 else dir * speed
+
+
 func stomped() -> void:
 	super()
 	Sound.play("squeak", 0.7)

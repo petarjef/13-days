@@ -46,6 +46,11 @@ func tick(delta: float) -> void:
 				_state = 0
 
 
+## Drhti ili pada.
+func loose() -> bool:
+	return _state == 1 or _state == 2
+
+
 func touch(p: Jovana) -> void:
 	if _state == 2 and Rect2(position.x - 5, position.y + 4, 10, 40).intersects(p.rect()):
 		level.lose()

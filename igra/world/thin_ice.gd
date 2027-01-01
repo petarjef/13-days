@@ -5,6 +5,8 @@ extends Thing
 const PIC := preload("res://assets/day10/thin.png")
 const HOLDS := 0.5
 const WIDE := 104.0
+const DEEP := 36.0              # kad toliko potone, nema ga
+const SINK := 74.0
 
 var _y := 0.0
 var _on := 0.0
@@ -49,13 +51,18 @@ func tick(delta: float) -> void:
 	if _on > 0.0:
 		_on += delta
 	if _on > HOLDS:
-		position.y += 74.0 * delta
+		position.y += SINK * delta
 		_body.global_position = position + Vector2(0, 4)
-		if position.y > _y + 36.0:
+		if position.y > _y + DEEP:
 			_away = 1.7
 			_shape.disabled = true
 			Sound.play("splash", 0.4)
 			level.fx.burst(position, 12, Color("e2f6ff"), 90.0, 260.0, 3, 0.6)
+
+
+## Hoce li ga biti i za toliko sekundi.
+func holds(soon := 0.0) -> bool:
+	return _away <= 0.0 and (_on == 0.0 or HOLDS + DEEP / SINK - _on > soon)
 
 
 func _draw() -> void:

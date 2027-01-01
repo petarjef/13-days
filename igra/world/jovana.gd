@@ -32,6 +32,8 @@ signal opened                   # rasirila je plast
 ## Kad je false, igrac ne upravlja: hoda sama u smeru auto_dir.
 var control := true
 var auto_dir := 0.0
+## Skoci u sledecem koraku, bez igraca (Petar na klizaljkama ima isto ovakvo telo).
+var auto_jump := false
 var facing := 1
 var dead := false
 ## Okrenuta je ka igracu (kraj dana).
@@ -123,13 +125,14 @@ func tick(delta: float) -> void:
 		_sprite.frame = F.JUMP
 		return
 	var dir := signf(roundf(Input.get_axis("move_left", "move_right"))) if control else auto_dir
-	var held := control and Input.is_action_pressed("jump")
+	var held := control and Input.is_action_pressed("jump") or auto_jump
 	var floor_now := is_on_floor()
 	if floor_now and velocity.y >= 0.0:
 		_ground = _tick
 		_air = air_jumps
-	if control and Input.is_action_just_pressed("jump"):
+	if control and Input.is_action_just_pressed("jump") or auto_jump:
 		_press = _tick
+	auto_jump = false
 	if _tick - _press <= BUFFER and _tick - _ground <= COYOTE:
 		if floor_now:
 			carry = get_platform_velocity().x
