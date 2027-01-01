@@ -1599,6 +1599,224 @@ func _ride(c: Coaster) -> void:
 #endregion
 
 
+#region dan12
+## Sesnaesti deo: 12. dan, galerija. Laser i oklop, skica sa gumicom, viseca umetnost i mrlje u bojama.
+func _run16() -> void:
+	var l := await _open(12, "233")
+	var p := l.player
+	await wait(0.6)
+	await shot("234-sala")
+	ok("sala je siva", l.wash.amount, 0.0)
+	put(l, 27.2, 9.0)
+	await _till("laser je pogodi", 4.0, func() -> bool: return p.dead)
+	l = await _again()
+	p = l.player
+	ok("bez checkpointa ispocetka", Progress.checkpoint, 0)
+	put(l, 23.9, 9.0)
+	await wait(0.5)
+	await shot("235-oklop")
+	await _till("helebarda je pogodi", 3.0, func() -> bool: return p.dead)
+	l = await _again()
+	p = l.player
+	# skica: ko stoji, njega gumica stigne, ali se tu ne gine
+	put(l, 36.6, 9.0)
+	await wait(0.8)
+	await shot("236-ram")
+	await tap(KEY_W)
+	await _till("u skici je", 4.0, func() -> bool: return p.position.x > 200.0 * 32 and p.control)
+	ok("u slici ima boja", l.wash.amount, 1.0)
+	var path: PencilPath = l.get("path")
+	p.position = Vector2(207.0 * 32, 430)           # pad dok se zavesa jos otvara ne sme da zaglavi igru
+	await _till("ispala je odmah", 4.0, func() -> bool: return p.position.x < 100.0 * 32 and p.control and not Wipe.busy)
+	await wait(0.2)
+	await tap(KEY_W)
+	await _till("vratila se u skicu", 4.0, func() -> bool: return p.position.x > 200.0 * 32 and p.control and not Wipe.busy)
+	path.running = true
+	await wait(0.5)
+	p.position = Vector2(path.spans[0].x + 60.0, path.spans[0].z - 1.0)
+	await wait(0.5)
+	await shot("237-olovka")
+	path.rubber = path.spans[0].x - 30.0
+	await wait(0.5)
+	await shot("238-gumica")
+	await _till("platforma je obrisana pa ispadne iz slike", 8.0, func() -> bool: return p.position.x < 100.0 * 32 and p.control)
+	ok("iz slike se ispada bez gubitka zivota", [p.dead, l.wash.amount, l.get("solved").has("sketch")], [false, 0.0, false])
+	await wait(0.8)
+	await shot("239-ispala")
+	await _till("zavesa otvorena", 2.0, func() -> bool: return not Wipe.busy)
+	await tap(KEY_W)
+	await _till("opet u skici", 4.0, func() -> bool: return p.position.x > 200.0 * 32 and p.control)
+	ok("papir je opet prazan", path.running, false)
+	put(l, 269.4, 9.0)
+	await wait(0.3)
+	await shot("240-kugla")
+	await _till("prva kugla", 4.0, func() -> bool:
+		p.position.x += 1.5
+		return l.get("solved").has("sketch"))
+	await _till("vratila se u salu", 4.0, func() -> bool: return Progress.checkpoint == 12)
+	await wait(1.2)
+	ok("deo boja je u sali", roundi(l.wash.amount * 100), 35)
+	await shot("241-prva")
+	# viseca umetnost
+	for t in l.things:
+		if t is HangingArt and absf(t.position.x - 57.4 * 32) < 60.0:
+			put(l, t.position.x / 32, t.position.y / 32 - 0.05)
+	await wait(0.6)
+	ok("stoji na visecoj ploci", p.is_on_floor(), true)
+	await shot("242-ploca")
+	put(l, 52.0, 10.5)
+	await _till("rupa u sali", 3.0, func() -> bool: return p.dead)
+	l = await _again()
+	p = l.player
+	ok("vraca iza skice", [floorf(p.position.x / 32), roundi(l.wash.amount * 100)], [43.0, 35])
+	# akvarel
+	put(l, 81.0, 9.0)
+	await wait(0.4)
+	await tap(KEY_W)
+	await _till("u akvarelu je", 4.0, func() -> bool: return p.position.x > 288.0 * 32 and p.control)
+	var coat: WetPaint = l.get("coat")
+	put(l, 295.2, 9.0)
+	await wait(0.3)
+	ok("crvena", coat.colour, 0)
+	put(l, 300.8, 8.1)
+	await wait(0.3)
+	ok("crvena stoji na crvenoj mrlji", p.is_on_floor(), true)
+	await shot("243-crvena")
+	put(l, 323.8, 8.0)
+	await _till("crvena propada kroz plavu i ispada", 4.0, func() -> bool: return p.position.x < 100.0 * 32 and p.control)
+	ok("u sali vise nije obojena", [coat.colour, p.modulate], [-1, Color.WHITE])
+	await _till("zavesa otvorena", 2.0, func() -> bool: return not Wipe.busy)
+	await wait(0.2)
+	await tap(KEY_W)
+	await _till("opet u akvarelu", 4.0, func() -> bool: return p.position.x > 288.0 * 32 and p.control)
+	put(l, 341.8, 9.0)
+	await wait(0.3)
+	await shot("244-zuta")
+	put(l, 344.8, 9.0)
+	await wait(0.3)
+	ok("zuta i plava daju zelenu", coat.colour, 4)
+	put(l, 338.1, 9.0)
+	await wait(0.3)
+	ok("cista voda ispira", coat.colour, -1)
+	put(l, 367.6, 9.0)
+	await wait(0.3)
+	put(l, 373.6, 9.0)
+	await wait(0.3)
+	ok("crvena i plava daju ljubicastu", coat.colour, 5)
+	put(l, 378.6, 8.0)
+	await wait(0.3)
+	ok("ljubicasta nosi", p.is_on_floor(), true)
+	await shot("245-ljubicasta")
+	put(l, 389.0, 9.0)
+	await _till("druga kugla", 4.0, func() -> bool:
+		p.position.x += 1.5
+		return l.get("solved").has("water"))
+	await _till("opet u sali", 4.0, func() -> bool: return p.position.x < 100.0 * 32 and p.control)
+	await wait(1.6)
+	ok("jos boja", roundi(l.wash.amount * 100), 65)
+	await shot("246-druga")
+
+
+## Sedamnaesti deo: 12. dan, drugi put. Dama i njena slagalica, pa Profesorov portret.
+func _run17() -> void:
+	var l := await _open(12, "246b", true)
+	var p := l.player
+	ok("posle skice", [floorf(p.position.x / 32), roundi(l.wash.amount * 100)], [43.0, 35])
+	put(l, 80.0, 9.0)                               # akvarel je proveren u proslom delu
+	await wait(0.3)
+	l.call("_mark", "water")
+	await wait(0.3)
+	put(l, 94.6, 9.0)
+	await wait(2.2)
+	await shot("247-dama")
+	put(l, 95.5, 9.0)
+	await wait(0.2)
+	await tap(KEY_W)
+	await _till("u njenoj je slici", 4.0, func() -> bool: return p.position.x > 400.0 * 32 and p.control)
+	await wait(0.5)
+	await shot("248-stafelaj")
+	put(l, 414.0, 9.0)
+	await _till("pod puca pa ispadne", 6.0, func() -> bool: return p.position.x < 200.0 * 32 and p.control)
+	ok("Dama jos ceka", [l.get("solved").has("oil"), l.has_artifact], [false, false])
+	await _till("zavesa otvorena", 2.0, func() -> bool: return not Wipe.busy)
+	await wait(0.2)
+	await tap(KEY_W)
+	await _till("ponovo u slici", 4.0, func() -> bool: return p.position.x > 400.0 * 32 and p.control)
+	for at: Vector2 in [Vector2(409.0, 9.0), Vector2(411.8, 4.1), Vector2(431.0, 9.0), Vector2(428.2, 4.1)]:
+		put(l, at.x, at.y)
+		await wait(0.35)
+	ok("sva cetiri komada", [l.get("pieces"), l.get("easel").open], [4, true])
+	put(l, 420.0, 9.0)
+	await wait(1.3)
+	await shot("249-komadi")
+	await tap(KEY_W)
+	await wait(0.6)
+	var z: PortraitPuzzle = l.get("puzzle")
+	ok("slagalica je otvorena", [z != null, p.control], [true, false])
+	await shot("250-slagalica")
+	await tap(KEY_SPACE)
+	await wait(0.1)
+	ok("skok okrece deo", z.turns[0], 2)
+	await tap(KEY_D)
+	await tap(KEY_S)
+	await wait(0.1)
+	ok("strelice biraju", z.at, 4)
+	for i in 9:
+		z.turns[i] = 0
+	z.turns[4] = 3
+	await tap(KEY_SPACE)
+	await wait(0.5)
+	await shot("251-slozena")
+	await _till("prsten", 14.0, func() -> bool: return l.has_artifact)
+	await wait(0.9)
+	await shot("252-prsten")
+	await tap(KEY_W)
+	await _till("vraca se u salu", 8.0, func() -> bool: return p.position.x < 200.0 * 32 and p.control)
+	await wait(1.4)
+	await shot("253-hvala")
+	# Profesorov portret
+	put(l, 110.0, 9.0)
+	await _till("tajni checkpoint pred portretom", 3.0, func() -> bool: return Progress.secret)
+	put(l, 114.2, 9.0)
+	await wait(1.4)
+	await shot("254-portret")
+	var b: FrameBoss = l.get("boss")
+	await _till("pocinje", 9.0, func() -> bool: return b.state == "rattle")
+	l.add_thing(PaintBlob.new(p.position + Vector2(0, -80), Vector2.ZERO, 0))
+	await _till("boja je pogodi", 3.0, func() -> bool: return p.dead)
+	l = await _again()
+	p = l.player
+	b = l.get("boss")
+	ok("vraca pred portret sa prstenom", [floorf(p.position.x / 32), l.has_artifact, roundi(l.wash.amount * 100)], [108.0, true, 65])
+	put(l, 114.2, 9.0)
+	await _till("pocinje opet", 9.0, func() -> bool: return b.state == "rattle")
+	for left: int in [2, 1, 0]:
+		for step in 1800:
+			if b.state == "out" and b._clock > 0.25:
+				break
+			p.position = Vector2(113.4 * 32, 287)
+			p.velocity = Vector2.ZERO
+			for t in l.things:
+				if t is PaintBlob:
+					t.gone = true
+			await get_tree().physics_frame
+		if left == 2:
+			await shot("255-viri")
+		p.position = b.spots[b.now] + Vector2(0, -26)
+		p.velocity = Vector2(0, 200)
+		await _till("ram puca, ostaje %d" % left, 3.0, func() -> bool: return b.hp == left)
+		await wait(0.3)
+		await shot("%d-udarac" % (258 - left))
+	await wait(1.6)
+	await shot("259-zaglavljen")
+	await _till("sve boje", 8.0, func() -> bool: return l.wash.amount == 1.0)
+	await _till("cedulja", 9.0, func() -> bool: return l._said.get("slip", false))
+	await wait(0.5)
+	await shot("260-cedulja")
+	await _ended(12)
+#endregion
+
+
 ## Skoci u mestu, po zelji jos jednom na vrhu, i vrati koliko je visoko stigla.
 func _leap(p: Jovana, twice: bool) -> float:
 	var floor_y := p.position.y

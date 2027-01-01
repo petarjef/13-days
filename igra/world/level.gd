@@ -183,6 +183,8 @@ func _travel(to: float, new_zone: Vector2, row := 9.0, also := Callable()) -> vo
 	player.control = false
 	player.auto_dir = 0.0
 	_travelling = true
+	while Wipe.busy:                                # prethodni prelaz se jos otvara: sacekaj ga, inace bi ovaj propao
+		await get_tree().process_frame
 	Wipe.through(func() -> void:
 		_travelling = false
 		player.position = Vector2(to * T, row * T)

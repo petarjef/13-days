@@ -13,7 +13,8 @@ const NAMES: Array[String] = ["move", "select", "back", "bloom", "flip", "block"
 	"cape", "poof", "baa", "moo", "charge", "thunder", "rain",
 	"scarf", "croak", "geyser", "freeze", "knit",
 	"skate", "icecrack", "squeak", "rolba", "together", "count",
-	"spring", "bump", "clack", "quack", "pop", "striker", "blip", "blop", "arcade", "organ", "firework"]
+	"spring", "bump", "clack", "quack", "pop", "striker", "blip", "blop", "arcade", "organ", "firework",
+	"scribble", "erase", "enter", "clang", "laser", "flake", "turn", "rattle", "frame_fall"]
 
 var _players: Dictionary[String, AudioStreamPlayer] = {}
 var _ready_count := 0
