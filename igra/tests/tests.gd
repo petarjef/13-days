@@ -35,7 +35,7 @@ func _write(path: String, text: String) -> void:
 
 
 func _clean() -> void:
-	for p: String in [Progress.path, Progress.path + ".bak", Progress.path + ".tmp", Progress.path + ".before", Settings.path]:
+	for p: String in [Progress.path, Progress.path + ".bak", Progress.path + ".tmp", Settings.path]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
 
@@ -148,27 +148,30 @@ func _found() -> void:
 	Progress.reset()
 
 
-## Lozinka iza meseca: otkljuca sve, a pravi napredak se posle vrati.
+## Lozinka iza meseca: otkljuca onoliko dana koliko se izabere, i to ostaje kao pravi napredak.
 func _code() -> void:
 	ok("otisak nije sama lozinka", CodeScreen.code.length(), 64)
 	ok("isti broj, isti otisak", [CodeScreen.mark("1234") == CodeScreen.mark("1234"), CodeScreen.mark("1234") == CodeScreen.mark("1243")], [true, false])
 	_clean()
 	Progress.reset()
-	Progress.finish_day(1, true)
-	Progress.finish_day(2, false)
-	Progress.reach_checkpoint(3, true)
-	Progress.take_artifact(3)
-	Progress.toggle_all()
-	ok("otkljucano je sve", [Progress.days_done, Progress.artifacts.size(), Progress.letter_unlocked(), Progress.seen_days], [13, 13, true, 13])
+	Progress.finish_day(1, false)
+	Progress.reach_checkpoint(2, true)
+	Progress.take_artifact(2)
+	for n in range(1, Progress.DAYS + 1):
+		Progress.unlock(n)
+		ok("otkljucano do %d. dana" % n, [Progress.days_done, Progress.artifacts, Progress.seen_days, Progress.letter_unlocked()], [n, Array(range(1, n + 1), TYPE_INT, "", null), n, n == 13])
+	Progress.unlock(6)
+	ok("moze i manje nego pre", [Progress.days_done, Progress.artifacts.size(), Progress.current_day(), Progress.letter_unlocked()], [6, 6, 7, false])
+	ok("bez starog checkpointa", [Progress.checkpoint, Progress.secret, Progress.found], [0, false, 0])
 	Progress.load_file()
-	ok("i ostaje posle gasenja igre", Progress.letter_unlocked(), true)
-	Progress.toggle_all()
-	ok("drugi put vraca pravi napredak", [Progress.days_done, Progress.artifacts, Progress.checkpoint, Progress.secret, Progress.found], [2, [1] as Array[int], 3, true, 3])
-	Progress.load_file()
-	ok("i on je sacuvan", [Progress.days_done, Progress.artifacts], [2, [1] as Array[int]])
-	Progress.toggle_all()
+	ok("i ostaje posle gasenja igre", [Progress.days_done, Progress.artifacts.size()], [6, 6])
+	Progress.finish_day(7, true)
+	ok("igra se nastavlja odatle", [Progress.days_done, Progress.artifacts.size()], [7, 7])
+	for bad: Array in [[0, 1], [99, 13]]:
+		Progress.unlock(bad[0])
+		ok("van opsega: %d" % bad[0], Progress.days_done, bad[1])
 	Progress.reset()
-	ok("New Game brise i sklonjen napredak", [Progress.has_progress(), FileAccess.file_exists(Progress.path + ".before")], [false, false])
+	ok("New Game brise i otkljucano", Progress.has_progress(), false)
 	_clean()
 
 

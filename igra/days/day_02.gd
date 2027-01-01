@@ -546,14 +546,24 @@ func _calm() -> void:
 
 func _give_index() -> void:
 	_clerk_wave = 2.4
-	say(clerk, 56, SAY.index, 3.4)
+	player.control = false
+	player.stop()
+	say(clerk, 56, SAY.index, 2.5)
 	var book := prop("index", 0, 9, 29)
 	book.position = Vector2(line.counter + 26, 178)
 	var t := create_tween()
 	t.tween_property(book, "position", Vector2(player.position.x - 12, BASE - 104), 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	t.tween_callback(func() -> void: take_artifact(book.position + Vector2(12, 16)))
-	t.tween_interval(1.3)
-	t.tween_callback(book.queue_free)
+	t.tween_callback(func() -> void:
+		take_artifact(book.position + Vector2(12, 16))
+		hud.toast("", 0.0))                        # natpis ceka da se indeks skloni
+	t.tween_interval(1.9)
+	t.tween_callback(func() -> void:
+		var close := Reveal.new(tex("index_big"), get_canvas_transform() * (book.position + Vector2(12, 16)), 24.0)
+		book.queue_free()
+		add_child(close)
+		close.closed.connect(func() -> void:
+			player.control = true
+			hud.toast("Secret artifact found")))
 
 
 func _go_out() -> void:

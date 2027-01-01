@@ -330,6 +330,10 @@ func _run4() -> void:
 	ok("ko saceka dobija indeks", [l.has_artifact, line.number], [true, 13])
 	await wait(0.4)
 	await shot("45-indeks")
+	await _till("indeks izbliza", 6.0, func() -> bool: return l.get_children().any(func(n: Node) -> bool: return n is Reveal))
+	await wait(1.2)
+	await shot("45b-indeks-izbliza")
+	await _till("posle indeksa opet upravlja", 8.0, func() -> bool: return l.player.control)
 	l.lose()
 	await until("Try again")
 	await tap(KEY_ENTER)
@@ -1003,7 +1007,7 @@ func _run10() -> void:
 	await shot("138-kolekcija")
 
 
-## Jedanaesti deo: mesec u meniju, lozinka, sve otkljucano, pismo, pa nazad na pravi napredak.
+## Jedanaesti deo: mesec u meniju, lozinka, izbor do kog dana, sve otkljucano, pismo, pa samo prvih 6 dana.
 func _run11() -> void:
 	CodeScreen.code = CodeScreen.mark("1234")
 	Progress.reset()
@@ -1023,6 +1027,10 @@ func _run11() -> void:
 	await click("Del")
 	for d: String in ["1", "2", "3", "4"]:
 		await click(d)
+	await wait(0.6)
+	await shot("141b-izbor")
+	ok("lozinka sama nista ne otkljucava", [get_tree().current_scene.get("screen") is UnlockScreen, Progress.days_done, label()], [true, 1, "1"])
+	await click("13")
 	await wait(2.0)
 	await shot("142-otkljucano")
 	ok("sve je otkljucano", [Progress.letter_unlocked(), label()], [true, "Read letter"])
@@ -1038,9 +1046,23 @@ func _run11() -> void:
 	await _moon()
 	for k: Key in [KEY_1, KEY_2, KEY_3, KEY_4]:
 		await tap(k)
+	await wait(0.6)
+	ok("nudi dokle se stiglo", label(), "13")
+	await click("Back")
+	await wait(0.4)
+	ok("Back ne menja nista", [get_tree().current_scene.get("screen"), Progress.days_done, label()], [null, 13, "Read letter"])
+	await _moon()
+	for k: Key in [KEY_1, KEY_2, KEY_3, KEY_4]:
+		await tap(k)
+	await wait(0.4)
+	for want: Array in [[KEY_1, "1"], [KEY_2, "12"], [KEY_6, "6"]]:
+		await tap(want[0])
+		ok("ukucan broj: %s" % want[1], label(), want[1])
+	await shot("143d-ukucano")
+	await tap(KEY_ENTER)
 	await wait(2.0)
-	await shot("144-vraceno")
-	ok("opet lozinka vraca pravi napredak", [Progress.days_done, Progress.artifacts, label()], [1, [1] as Array[int], "Continue"])
+	await shot("144-do-sestog")
+	ok("otkljucano je samo prvih 6", [Progress.days_done, Progress.artifacts.size(), label()], [6, 6, "Continue"])
 
 
 ## Jacina pesme: strelice, klik na crticu, prevlacenje i zvucnik. Nista od toga ne pomera tekst.

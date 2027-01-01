@@ -209,10 +209,19 @@ func _open_settings() -> void:
 func _open_code() -> void:
 	var c := CodeScreen.new()
 	c.unlocked.connect(func() -> void:
-		Progress.toggle_all()
+		Sound.play("select")
+		_close()
+		_open_unlock())
+	_open(c)
+
+
+func _open_unlock() -> void:
+	var u := UnlockScreen.new()
+	u.picked.connect(func(days: int) -> void:
+		Progress.unlock(days)
 		Sound.play("chest")
 		Wipe.to_scene("res://screens/main.tscn"))
-	_open(c)
+	_open(u)
 
 
 func _open_letter() -> void:

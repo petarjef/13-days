@@ -97,23 +97,15 @@ func finish_day(day: int, found_artifact: bool) -> void:
 	changed.emit()
 
 
-## Lozinka iza meseca (code_screen.gd): prvi put otkljuca sve za probu, a drugi put vrati pravi napredak.
-func toggle_all() -> void:
-	var real := path + ".before"
-	if FileAccess.file_exists(real):
-		DirAccess.rename_absolute(real, path)
-		load_file()
-	else:
-		save_file()
-		if DirAccess.copy_absolute(path, real) != OK:
-			push_warning("Pravi napredak nije mogao da se skloni, pa nista nije otkljucano.")
-			return
-		days_done = DAYS
-		artifacts.assign(range(1, DAYS + 1))
-		checkpoint = 0
-		secret = false
-		found = 0
-		mark_seen()
+## Lozinka iza meseca (code_screen.gd): prvih toliko dana je predjeno, sa svim artefaktima. To postaje pravi napredak,
+## pa moze i da se vrati ako se slucajno izgubi.
+func unlock(days: int) -> void:
+	days_done = clampi(days, 1, DAYS)
+	artifacts.assign(range(1, days_done + 1))
+	checkpoint = 0
+	secret = false
+	found = 0
+	mark_seen()
 	save_file()
 	changed.emit()
 
@@ -125,9 +117,8 @@ func reset() -> void:
 	secret = false
 	found = 0
 	mark_seen()
-	for old: String in [path + ".bak", path + ".before"]:
-		if FileAccess.file_exists(old):
-			DirAccess.remove_absolute(old)
+	if FileAccess.file_exists(path + ".bak"):
+		DirAccess.remove_absolute(path + ".bak")
 	save_file(false)
 	changed.emit()
 

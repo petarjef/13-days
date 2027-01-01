@@ -1,6 +1,6 @@
 class_name CodeScreen
 extends MenuScreen
-## Lozinka iza meseca u meniju, za probu: otkljuca sve dane i artefakte, a kad se upise opet, vrati pravi napredak.
+## Lozinka iza meseca u meniju. Kad je tacna, bira se koliko dana da se otkljuca (unlock_screen.gd).
 ## Samo cifre, na dugmicima, da radi i na telefonu bez tastature.
 
 signal unlocked
