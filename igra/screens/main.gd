@@ -134,6 +134,13 @@ func _make_buttons() -> void:
 		b.pressed.connect(defs[i][1])
 		menu.add_child(b)
 		buttons.append(b)
+	var moon := Control.new()                    # klik na mesec (night.gd) trazi lozinku; nista ga ne odaje
+	moon.position = Vector2(264, 52)
+	moon.size = Night.MOON.get_size()
+	moon.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_open_code())
+	menu.add_child(moon)
 	buttons[1].set_enabled(Progress.letter_unlocked() or Progress.has_progress() and not Progress.all_done())
 
 
@@ -197,6 +204,15 @@ func _open_collection() -> void:
 
 func _open_settings() -> void:
 	_open(SettingsScreen.new())
+
+
+func _open_code() -> void:
+	var c := CodeScreen.new()
+	c.unlocked.connect(func() -> void:
+		Progress.toggle_all()
+		Sound.play("chest")
+		Wipe.to_scene("res://screens/main.tscn"))
+	_open(c)
 
 
 func _open_letter() -> void:

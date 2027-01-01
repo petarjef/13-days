@@ -8,3 +8,5 @@
 /igra/.godot/
 # pravo pismo ne sme da se procita pre kraja igre
 /igra/letter.txt
+# pesma uz pismo je iznenadjenje, ne ide u javni repo
+/igra/assets/music/

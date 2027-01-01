@@ -4,6 +4,12 @@ extends MenuScreen
 
 const SHEET := preload("res://assets/ui/paper.png")
 const FILE := "res://letter.txt"
+## Pesma uz pismo. Nije u repou (kao ni pravo pismo); bez nje se pismo otvara u tisini.
+const SONG := "res://assets/music/the_last_slice.ogg"
+## Kad se koja rec peva: "sekunde<TAB>rec" po redu. Reci iz pisma posle pesme ostaju obicne.
+const TIMES := "res://assets/music/the_last_slice.times.txt"
+const HOLD := 1.6                   # koliko najduze rec ostaje oznacena kad posle nje ide pauza
+const FOLLOW_PAUSE := 4.0           # posle rucnog skrolovanja tekst neko vreme ne bezi sam
 const LINE := 12
 const MARGIN := 14
 ## Znakovi koje pametne tastature same ubace, a u nasem fontu imaju prost oblik.
@@ -12,6 +18,14 @@ const SIMPLE := {"“": "\"", "”": "\"", "„": "\"", "’": "'", "‘": "'", 
 var _lines: PackedStringArray = []
 var _view := Control.new()
 var _scroll := 0.0
+var _player: AudioStreamPlayer
+var _times: PackedFloat32Array = []
+var _at: Array[PackedInt32Array] = []       # za svaki red: koja je po redu svaka rec u pesmi (-1 = nije)
+var _word_line: PackedInt32Array = []       # u kom je redu svaka rec pesme
+var _word := -1                             # poslednja zapoceta rec
+var _lit := false                           # da li je ona jos oznacena
+var _clock := 0.0
+var _hands_off := 0.0
 
 
 func _init() -> void:
@@ -31,6 +45,79 @@ func _build() -> void:
 	back.pressed.connect(close)
 	add(back, box.x / 2 - 23, box.y - h - 8)
 	_first = back
+	_play_song()
+
+
+## Svira dok je pismo otvoreno: kad se ekran zatvori, brise se i plejer.
+func _play_song() -> void:
+	if not ResourceLoader.exists(SONG):
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = load(SONG)
+	p.bus = "Music"
+	add_child(p)
+	p.play()
+	_player = p
+	_map_words(FileAccess.get_file_as_string(TIMES))
+
+
+## Spoji reci pisma sa vremenima, redom kako se pojavljuju.
+func _map_words(times: String) -> void:
+	var words: PackedStringArray = []
+	for row in times.split("\n", false):
+		var part := row.strip_edges().split("\t")
+		if part.size() == 2:
+			_times.append(part[0].to_float())
+			words.append(simplify(part[1]))
+	var next := 0
+	_at.clear()
+	_word_line.clear()
+	for i in _lines.size():
+		var line := PackedInt32Array()
+		for word in _lines[i].split(" ", false):
+			if next < words.size() and word == words[next]:
+				line.append(next)
+				_word_line.append(i)
+				next += 1
+			else:
+				line.append(-1)
+		_at.append(line)
+
+
+## Poslednja rec koja je do tog trenutka pocela; -1 pre prve.
+static func word_at(times: PackedFloat32Array, t: float) -> int:
+	return times.bsearch(t, false) - 1
+
+
+func _follow(delta: float) -> void:
+	_hands_off = maxf(_hands_off - delta, 0.0)
+	if not _player or _times.is_empty() or not _player.playing:
+		if _lit:
+			_lit = false
+			_word = _times.size() - 1
+			_view.queue_redraw()
+		return
+	_clock += delta
+	var t := _player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+	if _player.get_playback_position() <= 0.0:      # neki pregledaci ne javljaju poziciju
+		t = _clock
+	var word := mini(word_at(_times, t), _word_line.size() - 1)
+	var lit := word >= 0 and t - _times[word] < HOLD
+	if word != _word or lit != _lit:
+		_word = word
+		_lit = lit
+		_view.queue_redraw()
+	if _hands_off > 0.0 or word < 0:
+		return
+	# red koji se peva drzi se blizu sredine; posle poslednje reci ide do kraja pisma
+	var to := _word_line[word] * LINE - floorf(_view.size.y / LINE / 2.0) * LINE
+	if word == _times.size() - 1 and not lit:
+		to = _max_scroll()
+	to = clampf(to, 0.0, _max_scroll())
+	if to != _scroll:
+		_scroll = move_toward(_scroll, to, maxf(absf(to - _scroll) * 5.0, 12.0) * delta)
+		_view.queue_redraw()
+		paper.queue_redraw()
 
 
 static func read() -> String:
@@ -84,20 +171,24 @@ func _move(by: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_follow(delta)
 	var dir := Input.get_axis("ui_up", "ui_down")
 	if dir:
+		_hands_off = FOLLOW_PAUSE
 		_move(dir * 90.0 * delta)
-	elif not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):      # kad stane, red ne ostaje presecen
+	elif (_hands_off > 0.0 or not _player or not _player.playing) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):      # kad stane, red ne ostaje presecen
 		_move(move_toward(_scroll, roundf(_scroll / LINE) * LINE, 60.0 * delta) - _scroll)
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
+		_hands_off = FOLLOW_PAUSE
 		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_move(LINE)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_move(-LINE)
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_hands_off = FOLLOW_PAUSE
 		_move(-event.relative.y)
 
 
@@ -105,7 +196,28 @@ func _draw_text() -> void:
 	for i in _lines.size():
 		var y := i * LINE - roundf(_scroll)
 		if y > -LINE and y < _view.size.y:
-			Art.text(_view, 0, y + 1, _lines[i], Art.ON_WARM)
+			if i < _at.size():
+				_draw_words(i, y + 1)
+			else:
+				Art.text(_view, 0, y + 1, _lines[i], Art.ON_WARM)
+
+
+## Red rec po rec: otpevano tamno, ono sto tek dolazi svetlije, trenutna rec na jorgovan podlozi.
+func _draw_words(i: int, y: float) -> void:
+	var x := 0.0
+	var space := Art.text_width("a a") - Art.text_width("aa")
+	var words := _lines[i].split(" ", false)
+	for n in words.size():
+		var k := _at[i][n]
+		var w := Art.text_width(words[n])
+		var color := Art.ON_WARM
+		if k >= 0 and _lit and k == _word:
+			_view.draw_rect(Rect2(x - 2, y - 2, w + 4, 11), Art.LILAC_D)
+			color = Art.PAPER
+		elif k >= 0 and k > _word:
+			color = Art.BROWN
+		Art.text(_view, x, y, words[n], color)
+		x += w + space
 
 
 func _draw_paper() -> void:

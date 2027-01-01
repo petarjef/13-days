@@ -57,8 +57,10 @@ func _ready() -> void:
 			await _run8()
 		elif _part == 9:
 			await _run9()
-		else:
+		elif _part == 10:
 			await _run10()
+		else:
+			await _run11()
 		print("obilazak gotov, %d gresaka" % _bad)
 		Progress.reset()
 		get_tree().quit(1 if _bad else 0)).call_deferred()
@@ -1018,6 +1020,58 @@ func _run10() -> void:
 	await click("Collection")
 	await wait(0.6)
 	await shot("138-kolekcija")
+
+
+## Jedanaesti deo: mesec u meniju, lozinka, sve otkljucano, pismo, pa nazad na pravi napredak.
+func _run11() -> void:
+	CodeScreen.code = CodeScreen.mark("1234")
+	Progress.reset()
+	Progress.finish_day(1, true)
+	Progress.mark_seen()
+	await until("Continue")
+	await wait(0.6)
+	await _moon()
+	await shot("140-lozinka")
+	for d: String in ["1", "2", "3", "3"]:
+		await click(d)
+	await wait(0.2)
+	await shot("141-pogresna")
+	ok("pogresna ne otkljucava", Progress.days_done, 1)
+	await wait(0.8)
+	await click("9")
+	await click("Del")
+	for d: String in ["1", "2", "3", "4"]:
+		await click(d)
+	await wait(2.0)
+	await shot("142-otkljucano")
+	ok("sve je otkljucano", [Progress.letter_unlocked(), label()], [true, "Read letter"])
+	await tap(KEY_ENTER)
+	await wait(1.0)
+	await shot("143-pismo")
+	ok("pismo se otvara", get_tree().current_scene.get("screen") is LetterScreen, true)
+	await tap(KEY_ESCAPE)
+	await wait(0.4)
+	await _moon()
+	for k: Key in [KEY_1, KEY_2, KEY_3, KEY_4]:
+		await tap(k)
+	await wait(2.0)
+	await shot("144-vraceno")
+	ok("opet lozinka vraca pravi napredak", [Progress.days_done, Progress.artifacts, label()], [1, [1] as Array[int], "Continue"])
+
+
+func _moon() -> void:
+	var main: Control = get_tree().current_scene
+	var at: Vector2 = get_tree().root.get_final_transform() * (main.get("menu").global_position + Vector2(282, 70))
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = at
+		e.global_position = at
+		Input.parse_input_event(e)
+		await wait(DELTA)
+	await wait(0.5)
+	ok("mesec otvara lozinku", main.get("screen") is CodeScreen, true)
 
 
 ## Skoci u mestu, po zelji jos jednom na vrhu, i vrati koliko je visoko stigla.
