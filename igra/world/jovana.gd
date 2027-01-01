@@ -57,6 +57,10 @@ var _cape: Sprite2D
 ## Sal (9. dan): u vazduhu skok blizu kuke znaci uhvati se. rope je kuka na kojoj visi.
 var scarf := false
 var rope: Hook
+## Klizaljke (10. dan): brza je, a zaustavlja se polako. thrown: Petar ju je bacio, pa do zemlje nista ne koci.
+var skates := false
+var top := RUN
+var thrown := false
 var _wind := 0.0
 var _run := 0.0                 # sopstvena brzina, bez vozila
 var _tick := 0
@@ -152,7 +156,11 @@ func tick(delta: float) -> void:
 	if dir != 0.0:
 		facing = int(dir)
 	var acc := AIR_ACC if not floor_now else GROUND_STOP if dir == 0.0 or dir * _run < 0.0 else GROUND_ACC
-	_run = move_toward(_run, dir * RUN, acc * delta)
+	if skates and floor_now:
+		acc = 800.0 if not control and dir == 0.0 else 190.0 if dir == 0.0 else 1000.0 if dir * _run < 0.0 else 520.0
+	elif skates and dir == 0.0:
+		acc = 120.0
+	_run = move_toward(_run, dir * top, acc * delta)
 	_wind = move_toward(_wind, wind, 900.0 * delta)
 	if floor_now:
 		velocity.x = _run + _wind
@@ -160,8 +168,8 @@ func tick(delta: float) -> void:
 		if dir != 0.0 and dir * carry < 0.0:      # u vazduhu skrene nazad: brzina vozila brzo nestane
 			carry = move_toward(carry, 0.0, 900.0 * delta)
 		velocity.x = _run + carry
-		if carry != 0.0:
-			velocity.x = clampf(velocity.x, -RUN - 60.0, RUN + 60.0)
+		if carry != 0.0 and not thrown:
+			velocity.x = clampf(velocity.x, -top - 60.0, top + 60.0)
 		velocity.x += _wind
 
 	# pola ubrzanja pre pomeranja, pola posle: visina skoka je tacna na 60 koraka u sekundi
@@ -185,6 +193,7 @@ func tick(delta: float) -> void:
 		if not floor_now and fall_speed > 0.0:
 			just_landed = true
 			carry = 0.0
+			thrown = false
 			landed.emit(fall_speed)
 		if dir != 0.0 and is_on_wall():
 			_step_up(dir)
@@ -253,8 +262,20 @@ func leave_rope(v: Vector2) -> void:
 	_press = NEVER
 	_flung = true
 	velocity = Vector2(v.x, v.y)
-	_run = clampf(v.x, -RUN, RUN)
+	_run = clampf(v.x, -top, top)
 	carry = v.x - _run
+
+
+## Petar ju je zavrteo i pustio: leti brzinom v dok ne dotakne nesto.
+func throw(v: Vector2) -> void:
+	_press = NEVER
+	_ground = NEVER
+	_flung = true
+	thrown = true
+	velocity = v
+	_run = clampf(v.x, -top, top)
+	carry = v.x - _run
+	facing = 1 if v.x >= 0.0 else -1
 
 
 ## Sajla je pustila na kraju: zadrzi brzinu.
@@ -311,7 +332,7 @@ func _animate(delta: float, speed: float) -> void:
 	elif not is_on_floor():
 		_sprite.frame = F.JUMP if velocity.y < 60.0 and not gliding else F.FALL
 	elif speed > 25.0:
-		_step_time += delta * lerpf(6.0, 11.0, speed / RUN)
+		_step_time += delta * (4.5 if skates else lerpf(6.0, 11.0, speed / RUN))
 		_sprite.frame = F.WALK + int(_step_time) % 4
 	else:
 		_step_time = 0.0

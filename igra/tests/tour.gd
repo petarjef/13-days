@@ -1311,6 +1311,123 @@ func _grab(l: Level, h: Hook) -> void:
 #endregion
 
 
+#region dan10
+## Cetrnaesti deo: 10. dan, klizanje. Tanak led, rolba, zajednicki skok i karte, pukotina, bezanje i vece na ledu.
+func _run14() -> void:
+	var l := await _open(10, "190")
+	var p := l.player
+	var petar: Skater = l.get("petar")
+	var rolba: Rolba = l.get("rolba")
+	await wait(0.6)
+	await shot("191-led")
+	await _till("Petar krene za njom", 8.0, func() -> bool: return petar.follow)
+	ok("klizaljke su na nogama", [p.skates, p.top], [true, 290.0])
+	put(l, 88.0, 8.9)
+	p.position.x = 90.1 * 32
+	await wait(0.3)
+	await shot("192-tanak-led")
+	await _till("led pukne pod njom", 3.0, func() -> bool: return p.position.y > 9.6 * 32)
+	l = await _again()
+	p = l.player
+	petar = l.get("petar")
+	rolba = l.get("rolba")
+	ok("bez checkpointa ispocetka, Petar je vec tu", [Progress.checkpoint, petar.follow], [0, true])
+	put(l, 116.0, 9.0)
+	await wait(1.4)
+	await shot("193-profesor")
+	await _till("posoli boje", 8.0, func() -> bool: return p.control and l.wash.amount == 0.0)
+	await shot("194-sivo")
+	await _till("rolba ode", 5.0, func() -> bool: return rolba.state == "hide")
+	put(l, 141.4, 7.6)
+	await wait(0.35)
+	await shot("195-sneska")
+	put(l, 205.0, 9.0)
+	await wait(0.9)
+	ok("checkpoint kod kucice", [Progress.checkpoint, Progress.secret], [10, false])
+	await shot("196-kakao")
+	put(l, 222.0, 9.0)
+	await _till("Petar broji", 9.0, func() -> bool: return l.get("_duo") == "count" and float(l.get("_duo_clock")) > 0.7)
+	await shot("197-broji")
+	await _till("skocio je sam", 6.0, func() -> bool: return l.get("_duo") == "rest")
+	ok("sam skok se ne racuna", l.get("_done"), 0)
+	for i in 3:
+		for step in 600:                            # na korak tacno, i kad je racunar zauzet
+			if l.get("_duo") == "count" and float(l.get("_duo_clock")) >= float(l.get("_duo_wait")) - 0.05:
+				break
+			await get_tree().physics_frame
+		Input.action_press("jump")
+		await wait(0.2)
+		if i == 1:
+			await shot("198-zajedno")
+		Input.action_release("jump")
+		await _till("priznat skok %d" % i, 3.0, func() -> bool: return l.get("_done") == i + 1)
+	await _till("karte", 8.0, func() -> bool: return l.has_artifact)
+	await wait(0.9)
+	await shot("199-karte")
+	await tap(KEY_W)
+	await _till("nastavlja se", 8.0, func() -> bool: return p.control)
+	put(l, 241.4, 9.0)
+	await _till("Petar je vrti", 9.0, func() -> bool: return petar.spin and petar._rate > 7.0)
+	await _spin(petar, false)
+	await wait(0.3)
+	ok("lose pusti: ostaje na istoj strani", p.position.x < 245.0 * 32, true)
+	await _till("opet je vrti", 9.0, func() -> bool: return petar.spin and petar._rate > 7.0)
+	await _till("strelica", 3.0, func() -> bool: return petar.good())
+	await shot("200-okretanje")
+	await _spin(petar, true)
+	await wait(0.35)
+	await shot("201-leti")
+	await _till("preko pukotine je", 4.0, func() -> bool: return p.is_on_floor() and p.position.x > 257.0 * 32)
+	await wait(3.4)
+	await shot("202-okolo")
+	put(l, 262.4, 9.0)
+	await wait(0.5)
+	await shot("203-ledenice")
+	put(l, 310.0, 9.0)
+	await _till("rolba stize", 5.0, func() -> bool: return rolba.position.x > p.position.x - 320.0)
+	await shot("204-rolba")
+	ok("tajni checkpoint pred bezanje", [Progress.checkpoint, Progress.secret], [10, true])
+	await _till("rolba je gazi", 6.0, func() -> bool: return p.dead)
+	l = await _again()
+	p = l.player
+	petar = l.get("petar")
+	rolba = l.get("rolba")
+	ok("vraca pred bezanje", floorf(p.position.x / 32), 306.0)
+	put(l, 310.0, 9.0)
+	await wait(0.5)
+	put(l, 389.4, 9.0)
+	await _till("druga pukotina", 9.0, func() -> bool: return petar.spin and petar._rate > 7.0)
+	ok("rolba stoji i ceka", rolba.speed, 0.0)
+	await shot("205-tvoja-ruka")
+	await _spin(petar, true)
+	await _till("rolba propadne", 6.0, func() -> bool: return rolba.state == "sunk")
+	await wait(0.5)
+	await shot("206-propala")
+	await _till("Petar je presao", 8.0, func() -> bool: return petar.position.x > 407.0 * 32)
+	await wait(0.6)
+	await shot("207-most")
+	await _till("za ruke", 6.0, func() -> bool: return petar.holding)
+	await wait(1.6)
+	await shot("208-za-ruke")
+	ok("boje su se vratile", l.wash.amount, 1.0)
+	await _till("svetla", 9.0, func() -> bool: return l._said.get("park", false))
+	await wait(0.5)
+	await shot("209-tocak")
+	await _ended(10)
+
+
+## Pusti Petrovu ruku: kad strelica kaze da (good), ili namerno na pogresnu stranu.
+func _spin(petar: Skater, well: bool) -> void:
+	for step in 240:
+		if petar.good() == well and (cos(petar._phi) > 0.5 if well else cos(petar._phi) < -0.5):
+			break
+		await get_tree().physics_frame
+	Input.action_press("jump")
+	await wait(0.06)
+	Input.action_release("jump")
+#endregion
+
+
 ## Skoci u mestu, po zelji jos jednom na vrhu, i vrati koliko je visoko stigla.
 func _leap(p: Jovana, twice: bool) -> float:
 	var floor_y := p.position.y
