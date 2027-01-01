@@ -144,8 +144,8 @@ func _first_clouds() -> void:
 	coin_row(34.8, 6.5, 1)
 	coin_row(39.2, 6.0, 2)
 	_isle(43.6, 11, 7.5)
-	_isle(64, 9, 7.5)
-	coin_arc(56.4, 63.0, 5.0, 1.4, 6)
+	_isle(62, 11, 7.5)                          # prvi let: rupa je 7,4 polja, a plastom moze oko 11
+	coin_arc(55.8, 61.0, 5.0, 1.4, 6)
 	_grump(68.8, 7.5, 1.8)
 	_soft(75.0, 7.0, "s")
 	_isle(79, 7, 7.5)
@@ -331,7 +331,7 @@ func _first_half(x: float) -> void:
 		Sound.play("thunder", 0.8)
 		shake(3.0, 0.4)
 		say(prof, 96, SAY.professor, 2.9)
-	if x > 64.2 and x < 72.0 and player.is_on_floor() and _once("float"):
+	if x > 62.2 and x < 72.0 and player.is_on_floor() and _once("float"):
 		say(player, 84, SAY.float, 2.4)
 	if x > 88.0 and player.gliding and player.lift != INF and _once("up"):
 		say(player, 84, SAY.up, 1.4)
