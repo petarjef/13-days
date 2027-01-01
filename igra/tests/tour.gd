@@ -1048,7 +1048,10 @@ func _run11() -> void:
 	await tap(KEY_ENTER)
 	await wait(1.0)
 	await shot("143-pismo")
-	ok("pismo se otvara", get_tree().current_scene.get("screen") is LetterScreen, true)
+	var letter := get_tree().current_scene.get("screen") as LetterScreen
+	ok("pismo se otvara", letter != null, true)
+	if letter and letter._volume:                # bez pesme (cist repo) nema ni jacine
+		await _letter_volume(letter)
 	await tap(KEY_ESCAPE)
 	await wait(0.4)
 	await _moon()
@@ -1057,6 +1060,48 @@ func _run11() -> void:
 	await wait(2.0)
 	await shot("144-vraceno")
 	ok("opet lozinka vraca pravi napredak", [Progress.days_done, Progress.artifacts, label()], [1, [1] as Array[int], "Continue"])
+
+
+## Jacina pesme: strelice, klik na crticu, prevlacenje i zvucnik. Nista od toga ne pomera tekst.
+func _letter_volume(letter: LetterScreen) -> void:
+	var v := letter._volume
+	Settings.set_music(7)
+	await tap(KEY_LEFT)
+	await tap(KEY_A)
+	ok("strelica stisa", Settings.music, 5)
+	await tap(KEY_RIGHT)
+	ok("strelica pojaca", Settings.music, 6)
+	await _press_at(v, VolumeBar.BARS + 1.5 * VolumeBar.PITCH, true)
+	ok("klik na drugu crticu", Settings.music, 2)
+	await shot("143b-stisano")
+	await _press_at(v, VolumeBar.BARS + 8.5 * VolumeBar.PITCH, true, 40.0)
+	ok("prevlacenje", Settings.music, 9)
+	await _press_at(v, VolumeBar.BARS + 8.5 * VolumeBar.PITCH, false, 40.0)
+	ok("tekst se nije pomerio", [letter._scroll, letter._hands_off, v.held], [0.0, 0.0, false])
+	for want: int in [0, 9]:
+		await _press_at(v, 4.0, true)
+		await _press_at(v, 4.0, false)
+		ok("zvucnik: %d" % want, [Settings.music, AudioServer.is_bus_mute(AudioServer.get_bus_index("Music"))], [want, want == 0])
+		if want == 0:
+			await shot("143c-bez-zvuka")
+	ok("pesma svira i dalje", letter._player.playing, true)
+	Settings.set_music(7)
+
+
+## Mis na jacinu: x je od leve ivice, down pritisne (ili samo prevuce ako je vec pritisnut), dy ga pomeri van nje.
+func _press_at(v: VolumeBar, x: float, down: bool, dy := 0.0) -> void:
+	var at := get_tree().root.get_final_transform() * (v.global_position + Vector2(x, v.size.y / 2 + dy))
+	var e: InputEventMouse = InputEventMouseMotion.new() if down and v.held else InputEventMouseButton.new()
+	e.position = at
+	e.global_position = at
+	if e is InputEventMouseButton:
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+	else:
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT
+		e.relative = Vector2(0, 30)
+	Input.parse_input_event(e)
+	await wait(0.1)
 
 
 func _moon() -> void:

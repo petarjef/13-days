@@ -19,6 +19,7 @@ var _lines: PackedStringArray = []
 var _view := Control.new()
 var _scroll := 0.0
 var _player: AudioStreamPlayer
+var _volume: VolumeBar
 var _times: PackedFloat32Array = []
 var _at: Array[PackedInt32Array] = []       # za svaki red: koja je po redu svaka rec u pesmi (-1 = nije)
 var _word_line: PackedInt32Array = []       # u kom je redu svaka rec pesme
@@ -58,6 +59,8 @@ func _play_song() -> void:
 	add_child(p)
 	p.play()
 	_player = p
+	_volume = VolumeBar.new(int(_first.size.y))
+	add(_volume, box.x - MARGIN - _volume.size.x, _first.position.y)
 	_map_words(FileAccess.get_file_as_string(TIMES))
 
 
@@ -181,6 +184,15 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _volume:
+		for dir: Array in [["ui_left", -1], ["ui_right", 1]]:
+			if event.is_action_pressed(dir[0], true):
+				_volume.step(dir[1])
+				get_viewport().set_input_as_handled()
+				return
+		# dok se menja jacina, pismo ne skroluje i tekst i dalje prati pesmu
+		if _volume.held or event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and _volume.get_global_rect().has_point(event.position):
+			return
 	if event is InputEventMouseButton and event.pressed:
 		_hands_off = FOLLOW_PAUSE
 		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
