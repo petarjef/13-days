@@ -1428,6 +1428,177 @@ func _spin(petar: Skater, well: bool) -> void:
 #endregion
 
 
+#region dan11
+## Petnaesti deo: 11. dan, luna park. Klovn na opruzi, autici, Profesor, tocak, rolerkoster, aparat, patke, snagator i ringispil.
+func _run15() -> void:
+	var l := await _open(11, "210")
+	var p := l.player
+	await wait(0.6)
+	await shot("211-kapija")
+	put(l, 22.0, 9.0)
+	var jack: Jack
+	for t in l.things:
+		if t is Jack and absf(t.position.x - 25.0 * 32) < 4.0:
+			jack = t
+	await _till("kutija je zatvorena", 8.0, func() -> bool: return jack._clock > 0.2 and jack._clock < 0.8)
+	put(l, 25.0, 9.0 - 30.0 / 32)
+	await _till("kutija je odbaci uvis", 9.0, func() -> bool: return p.velocity.y < -500.0)
+	await wait(0.1)
+	await shot("212-klovn")
+	put(l, 68.7, 9.4)
+	await _till("pod arene je pod strujom", 3.0, func() -> bool: return p.dead)
+	l = await _again()
+	p = l.player
+	ok("bez checkpointa ispocetka", Progress.checkpoint, 0)
+	for t in l.things:
+		if t is Dodgem and (t as Dodgem).kind == 1:
+			put(l, t.position.x / 32, 10.4 - 41.0 / 32)
+	await wait(0.5)
+	await shot("213-autici")
+	ok("na krovu autica je bezbedno", [p.is_on_floor(), p.dead], [true, false])
+	put(l, 95.0, 9.0)
+	await wait(1.6)
+	await shot("214-profesor")
+	await _till("uzeo je sve boje", 8.0, func() -> bool: return p.control and l.wash.amount == 0.0)
+	await shot("215-sivo")
+	var wheel: Ferris = l.get("ferris")
+	for i in wheel.count:                           # na korpu koja se penje desnom stranom
+		var h := wheel.hub(i)
+		if h.x > 60.0 and h.y > 30.0:
+			put(l, (wheel.position.x + h.x) / 32, (wheel.position.y + h.y + Ferris.SEAT - 2.0) / 32)
+			break
+	await wait(0.7)
+	ok("stoji na korpi", p.is_on_floor(), true)
+	await shot("216-tocak")
+	put(l, 131.6, 0.0)
+	await wait(0.9)
+	ok("checkpoint na stanici", [Progress.checkpoint, Progress.secret], [11, false])
+	await shot("217-stanica")
+	var cart: Coaster = l.get("coaster")
+	put(l, 142.5, 0.0)
+	await _till("vagoncic je krenuo", 4.0, func() -> bool: return cart.riding)
+	await _till("bez skoka pada u rupu", 12.0, func() -> bool: return p.dead)
+	l = await _again()
+	p = l.player
+	cart = l.get("coaster")
+	ok("vraca na stanicu", floorf(p.position.x / 32), 131.0)
+	put(l, 142.5, 0.0)
+	await _till("opet je krenuo", 4.0, func() -> bool: return cart.riding)
+	await _ride(cart)
+	ok("rolerkoster je predjen", [p.dead, p.control, cart.riding], [false, true, false])
+	await _till("nesto boja se vratilo", 4.0, func() -> bool: return l.wash.amount > 0.6)
+	# aparat: prvo izgubi, pa obori rekord
+	for won: bool in [false, true]:
+		put(l, 229.0, 9.0)
+		await wait(0.3)
+		if not won:
+			await shot("219-aparat")
+		await tap(KEY_W)
+		await wait(0.4)
+		var g: ArcadeGame = l.get("game")
+		ok("mala igra je otvorena", [g != null, p.control], [true, false])
+		if not won:
+			await shot("220-pravila")
+		await _till("igra traje", 4.0, func() -> bool: return g.state == "play")
+		if not won:
+			await wait(4.0)
+			await shot("221-kapi")
+		g.score = ArcadeGame.RECORD + 15 if won else ArcadeGame.RECORD
+		g._drops.clear()                            # da u poslednjem trenutku ne uhvati jos jednu kap
+		g.left = 0.2
+		await wait(0.6)
+		if won:
+			await shot("222-rekord")
+		if not won:
+			await _till("nerešeno nije rekord, moze ponovo", 6.0, func() -> bool: return p.control and l.get("game") == null)
+			ok("jos nema artefakta", l.has_artifact, false)
+	await _till("dzojstik", 9.0, func() -> bool: return l.has_artifact)
+	await wait(0.9)
+	await shot("223-dzojstik")
+	await tap(KEY_W)
+	await _till("nastavlja se", 8.0, func() -> bool: return p.control)
+	var row: DuckRow
+	for t in l.things:
+		if t is DuckRow:
+			row = t
+	for i in row._bodies.size():
+		if row.up(i) and row.duck_x(i) > 254.0 * 32:
+			put(l, row.duck_x(i) / 32, 8.9)
+			break
+	await wait(0.6)
+	await shot("224-patke")
+	await _till("patka na kojoj stoji biva oborena", 4.0, func() -> bool: return not row._down.is_empty())
+	put(l, 273.2, 8.0)
+	await _till("snagator", 4.0, func() -> bool: return p.velocity.y < -700.0)
+	await wait(0.35)
+	await shot("225-snagator")
+	# ringispil
+	put(l, 302.6, 9.0)
+	await _till("tajni checkpoint pred ringispil", 3.0, func() -> bool: return Progress.secret)
+	await wait(1.0)
+	await shot("226-ringispil")
+	var c: Carousel = l.get("carousel")
+	await _till("pocinje", 6.0, func() -> bool: return c.state == "ride")
+	p.position = c.position + Vector2(-230, -1)
+	l.add_thing(FairBall.new(p.position + Vector2(0, -60), Vector2.ZERO, c.position.y))
+	await _till("lopta je pogodi", 4.0, func() -> bool: return p.dead)
+	l = await _again()
+	p = l.player
+	c = l.get("carousel")
+	ok("vraca pred ringispil", floorf(p.position.x / 32), 299.0)
+	put(l, 302.6, 9.0)
+	await _till("pocinje opet", 8.0, func() -> bool: return c.state == "ride")
+	for left: int in [2, 1, 0]:
+		for step in 1800:                           # ceka da Profesor dodje napred
+			if c.state == "ride" and c.depth(0) > 0.45:
+				break
+			p.position = c.position + Vector2(-250, -1)
+			p.velocity = Vector2.ZERO
+			for t in l.things:
+				if t is FairBall:
+					t.gone = true
+			await get_tree().physics_frame
+		p.position = c.head() + Vector2(0, -50)
+		p.velocity = Vector2(0, 200)
+		await _till("udarac, ostaje %d" % left, 3.0, func() -> bool: return c.hp == left)
+		await wait(0.25)
+		await shot("%d-udarac" % (229 - left))
+	await wait(1.0)
+	await shot("230-leti")
+	await _till("boje i vatromet", 8.0, func() -> bool: return l.wash.amount == 1.0)
+	await shot("231-vatromet")
+	await _till("pozivnica", 9.0, func() -> bool: return l._said.get("card_says", false))
+	await wait(0.5)
+	await shot("232-pozivnica")
+	await _ended(11)
+
+
+## Provozaj vagoncic do kraja pruge, skacuci na vreme.
+func _ride(c: Coaster) -> void:
+	var rest := 0
+	var seen := false
+	for step in 2400:
+		if not c.riding:
+			return
+		rest -= 1
+		if rest == 10:
+			Input.action_release("jump")
+		if rest <= 0 and not c._air:
+			for h in c.holes:
+				if c.position.x < h.x and h.x - c.position.x < 26.0:
+					rest = 12
+			for b in c.bars:
+				if c.position.x < b and b - c.position.x < 92.0:
+					rest = 12
+			if rest == 12:
+				Input.action_press("jump")
+		if c._air and not seen and c.position.x > 183.0 * 32:
+			seen = true
+			await shot("218-rolerkoster")
+		await get_tree().physics_frame
+#endregion
+
+
 ## Skoci u mestu, po zelji jos jednom na vrhu, i vrati koliko je visoko stigla.
 func _leap(p: Jovana, twice: bool) -> float:
 	var floor_y := p.position.y
