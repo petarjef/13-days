@@ -116,7 +116,7 @@ func _grump(x: float, row: float, span := 2.0, phase := 0.0) -> void:
 	add_thing(Grump.new(x * T, row * T, (x - span) * T, (x + span) * T, phase))
 
 
-## Vetar koji se oseca samo pod plastom. push.y manje od nule dize.
+## Vetar koji se oseca samo pod plastom. push.y manje od nule dize. Stub je dovoljno sirok da ga prodje i ko sve vreme drzi desno.
 func _wind(x0: float, x1: float, row0: float, row1: float, push: Vector2, blow := 0.0, calm := 0.0, phase := 0.0) -> Draft:
 	var d := Draft.new(Rect2(x0 * T, row0 * T, (x1 - x0) * T, (row1 - row0) * T), push, blow, calm, phase)
 	d.cape_only = true
@@ -152,7 +152,7 @@ func _first_clouds() -> void:
 
 
 func _winds() -> void:
-	_wind(88, 91.6, -1.6, 10.5, Vector2(0, -250))
+	_wind(87.2, 92.8, -1.6, 10.5, Vector2(0, -290))
 	for i in 6:
 		coins.append(Vector2(89.8 * T, (7.0 - i * 1.3) * T))
 	_isle(94, 9, 0.5)
@@ -184,11 +184,11 @@ func _bed() -> void:
 	_isle(170, 33, 2)
 	prop("bed", 176.4, 2, 3)
 	prop("nightlamp", 174.6, 2, 2)
-	_wind(196.0, 199.4, -7.4, 2.8, Vector2(0, -260))
+	_wind(195.4, 200.0, -7.4, 2.8, Vector2(0, -290))
 	_soft(190.4, -5.4)
 	_soft(185.6, -5.4)
 	_soft(180.8, -5.4)
-	_wind(173.4, 176.8, -14.6, -3.2, Vector2(0, -260))
+	_wind(172.8, 177.4, -14.6, -3.2, Vector2(0, -290))
 	_soft(180.0, -12.4)
 	_soft(184.8, -12.4)
 	_soft(189.6, -12.4)
@@ -223,7 +223,7 @@ func _angry_part() -> void:
 	coin_row(231.6, 0.2, 2)
 	_isle(235.4, 7, 1.2)
 	_grump(240.2, 1.2, 1.0)
-	_wind(243.8, 247.2, -8.0, 3.5, Vector2(0, -250))
+	_wind(242.8, 248.8, -8.0, 3.5, Vector2(0, -290))
 	for i in 5:
 		coins.append(Vector2(245.5 * T, (0.0 - i * 1.3) * T))
 	_isle(249.6, 9, -6)
@@ -246,7 +246,7 @@ func _chase_part() -> void:
 	_wind(307.6, 323.0, -12.0, 0.0, Vector2(150, 0))
 	coin_arc(309.6, 319.0, -7.4, 0.5, 7)
 	_isle(320.6, 5, -4)
-	_wind(326.4, 330.0, -12.6, -2.4, Vector2(0, -270))
+	_wind(325.8, 331.6, -12.6, -2.4, Vector2(0, -300))
 	_isle(332.4, 7, -10.5)
 	_soft(340.6, -10.5)
 	_soft(345.2, -10.2, "s")

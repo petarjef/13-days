@@ -1293,6 +1293,14 @@ func _run13() -> void:
 	await wait(1.6)
 	await shot("180-brod")
 	ok("brod je vozi", [(l.get("boat") as PaperBoat).riding, p.position.x > 273.0 * 32], [true, true])
+	var hidden: Leaper = null
+	for t in l.things:
+		if t is Leaper and hidden == null:
+			hidden = t
+	hidden.position.x = (l.get("boat") as PaperBoat).position.x + 30.0
+	hidden._clock = Leaper.AIR + hidden.rest - 0.05
+	await wait(0.3)
+	ok("zaba ne iskace kroz brod", hidden._clock >= Leaper.AIR, true)
 	put(l, 309.4, 9.0)
 	await wait(1.4)
 	await shot("181-bos")

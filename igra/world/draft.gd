@@ -58,6 +58,8 @@ func tick(delta: float) -> void:
 	var inside := area.has_point(p.position + Vector2(0, -4)) and not _sheltered(p) and (p.gliding or not cape_only)
 	if inside and blow > 0.0 and not p.dead:
 		p.wind += push.x * blow
+		if cape_only and push.y < 0.0 and is_zero_approx(Input.get_axis("move_left", "move_right")):
+			p.wind += clampf((position.x - p.position.x) * 3.0, -70.0, 70.0)      # ko pusti strelice, ostaje u sredini stuba
 		if push.y < 0.0 and blow > 0.5:
 			# pri vrhu stuba dizanje popusta, pa lebdi umesto da izleti
 			var up := (p.position.y - area.position.y) * 5.0

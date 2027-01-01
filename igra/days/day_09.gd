@@ -255,7 +255,8 @@ func _boat_ride() -> void:
 	_frog(262.6, 3.0, 0.4)
 	boat = add_thing(PaperBoat.new(271.6 * T, 302.0 * T, 8.8 * T))
 	for i in 4:
-		add_thing(Leaper.new([278.6, 284.4, 291.6, 297.0][i] * T, BASE + 26, 128.0, [0.0, 0.9, 1.5, 0.3][i], 1.2))
+		var frog: Leaper = add_thing(Leaper.new([278.6, 284.4, 291.6, 297.0][i] * T, BASE + 26, 128.0, [0.0, 0.9, 1.5, 0.3][i], 1.2))
+		frog.boat = boat
 	_brolly(290.0, 1.4, 5.0)
 	coin_row(275.0, 6.6, 2)
 	coin_row(281.0, 5.6, 2)
