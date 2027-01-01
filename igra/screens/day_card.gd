@@ -6,7 +6,7 @@ const CAL := preload("res://assets/ui/cal_day.png")
 const PLACEHOLDER := "res://days/day_placeholder.tscn"
 const MIN_TIME := 2.2
 ## Sta ume samo tog dana (dupli skok...).
-const TODAY: Dictionary[int, String] = {4: "double jump!", 6: "glasses!", 8: "a cape! Hold jump to float.", 9: "a scarf that catches hooks!", 10: "ice skates! Mind the corners.", 11: "the amusement park. Hold on!", 12: "the gallery. Please do touch."}
+const TODAY: Dictionary[int, String] = {4: "double jump!", 6: "glasses!", 8: "a cape! Hold jump to float.", 9: "a scarf that catches hooks!", 10: "ice skates! Mind the corners.", 11: "the amusement park. Hold on!", 12: "the gallery. Please do touch.", 13: "the last exam."}
 
 static var day := 1
 

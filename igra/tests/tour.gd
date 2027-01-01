@@ -1817,6 +1817,198 @@ func _run17() -> void:
 #endregion
 
 
+#region dan13
+## Osamnaesti deo: 13. dan, hodnik. Crvena olovka, dezurna kamera, petica, grafikon i usmeni ispit.
+func _run18() -> void:
+	var l := await _open(13, "261")
+	var p := l.player
+	await wait(0.4)
+	await shot("262-pocetak")
+	ok("na pocetku ima boja", l.wash.amount, 1.0)
+	put(l, 16.0, 9.0)
+	await wait(1.0)
+	await shot("263-zvucnik")
+	await _till("Profesor je uzeo boje", 3.0, func() -> bool: return l.wash.amount == 0.0)
+	put(l, 30.6, 7.7)
+	await wait(0.3)
+	ok("stoji na traci", p.is_on_floor(), true)
+	await shot("264-olovka")
+	await _till("precrtana traka otpadne", 8.0, func() -> bool: return p.dead)
+	l = await _again()
+	p = l.player
+	ok("bez checkpointa ispocetka", [Progress.checkpoint, l.wash.amount], [0, 1.0])
+	var eye: Proctor
+	for t in l.things:
+		if t is Proctor and not eye:
+			eye = t
+	put(l, 51.8, 9.0)
+	await _till("kamera gleda", 6.0, func() -> bool: return eye.state == "look")
+	await wait(0.6)
+	await shot("265-kamera")
+	await _till("kamera se okrenula", 3.0, func() -> bool: return eye.state == "away")
+	ok("ko stoji mirno prolazi", p.dead, false)
+	await _till("kamera opet gleda", 6.0, func() -> bool: return eye.state == "look")
+	Input.action_press("move_right")
+	await _till("uhvati je u pokretu", 1.4, func() -> bool: return p.dead)
+	Input.action_release("move_right")
+	await shot("266-uhvacena")
+	l = await _again()
+	p = l.player
+	var five: Five
+	for t in l.things:
+		if t is Five and not five:
+			five = t
+	put(l, 70.9, 9.0)
+	await wait(0.5)
+	await shot("267-petica")
+	_drop(p, five.position.x, five.position.y - 44.0)
+	await _till("petica je zgazena", 2.0, func() -> bool: return five.beaten > 0.0)
+	var chart: BarChart = l.get("chart")
+	put(l, 86.6, (288.0 - chart.height(1)) / 32.0)
+	await wait(0.5)
+	ok("stoji na stubicu", p.is_on_floor(), true)
+	await shot("268-grafikon")
+	var high := p.position.y
+	await _till("stubic se pomera pod njom", 4.0, func() -> bool: return absf(p.position.y - high) > 20.0)
+	ok("i dalje je na njemu", absf(p.position.y - (288.0 - chart.height(1))) < 8.0, true)
+	put(l, 101.4, 9.0)
+	await _till("checkpoint", 2.0, func() -> bool: return Progress.checkpoint == 13)
+	# usmeni: pogresan odgovor je vrati pred vrata
+	put(l, 107.0, 9.0)
+	await wait(1.9)
+	await shot("269-vrata")
+	await tap(KEY_W)
+	await _till("na usmenom je", 4.0, func() -> bool: return p.position.x > 300.0 * 32 and p.control and not Wipe.busy)
+	var oral: OralExam = l.get("oral")
+	await wait(1.2)
+	await shot("270-pitanje")
+	p.position = oral.tiles[(oral.right + 1) % 3]
+	await wait(0.8)
+	await shot("271-odgovara")
+	await _till("pogresan odgovor je vrati u hodnik", 6.0, func() -> bool: return p.position.x < 200.0 * 32 and p.control)
+	ok("ne gubi se zivot", [p.dead, l.has_artifact, l.get("oral_door").open], [false, false, true])
+	await _till("zavesa otvorena", 2.0, func() -> bool: return not Wipe.busy)
+	await wait(0.2)
+	await tap(KEY_W)
+	await _till("opet na usmenom", 4.0, func() -> bool: return p.position.x > 300.0 * 32 and p.control)
+	ok("krece od prvog pitanja", [oral.at, oral.active], [0, true])
+	for i in 3:
+		await _till("pitanje %d" % (i + 1), 4.0, func() -> bool: return oral.at == i and oral.wait <= 0.0)
+		p.position = oral.tiles[oral.right]
+		await _till("tacno %d" % (i + 1), 4.0, func() -> bool: return oral.wait > 0.0)
+		if i == 0:
+			await wait(0.3)
+			await shot("272-tacno")
+	await _till("torta", 5.0, func() -> bool: return l.has_artifact)
+	await wait(0.9)
+	await shot("273-torta")
+	await _till("vraca se u hodnik", 10.0, func() -> bool: return p.position.x < 200.0 * 32 and p.control)
+	ok("vrata usmenog su zatvorena", l.get("oral_door").open, false)
+
+
+## Devetnaesti deo: 13. dan, drugi put. Skripte od kojih nastaju stepenice, petice na spratu i ulaz u salu.
+func _run19() -> void:
+	var l := await _open(13, "274", true)
+	var p := l.player
+	ok("kod checkpointa, bez boja", [floorf(p.position.x / 32), l.wash.amount], [102.0, 0.0])
+	put(l, 112.4, 9.0)
+	await wait(1.3)
+	await shot("275-skripte")
+	await _till("skripta je poklopi", 9.0, func() -> bool: return p.dead)
+	l = await _again()
+	p = l.player
+	var s: ScriptFall = l.get("scripts")
+	put(l, 112.4, 9.0)
+	await wait(0.2)
+	put(l, 105.0, 9.0)
+	await _till("stepenice su gotove", 14.0, func() -> bool: return s.done())
+	await wait(1.6)
+	for q: Vector2 in [Vector2(116.5, 7.5), Vector2(119.5, 6.0), Vector2(122.5, 4.5)]:
+		put(l, q.x, q.y)
+		await wait(0.25)
+		ok("stoji na stepeniku %.0f" % q.x, [p.is_on_floor(), absf(p.position.y / 32 - q.y) < 0.1], [true, true])
+	await shot("276-stepenice")
+	put(l, 125.0, 3.0)
+	await wait(0.6)
+	await shot("277-sprat")
+	ok("na spratu skripte vise ne padaju", s.falls.any(func(f: Dictionary) -> bool: return f.clock < 0.3), false)
+	put(l, 145.0, 3.0)
+	await wait(0.5)
+	await shot("278-sala-13")
+	await tap(KEY_W)
+	await _till("tajni checkpoint u sali", 4.0, func() -> bool: return Progress.secret)
+	var b: RobotBoss = l.get("boss")
+	await wait(1.4)
+	await shot("279-robot")
+	await _till("Petar baca olovku", 10.0, func() -> bool: return b.pencil != null)
+	await wait(0.5)
+	await shot("280-olovka")
+	await _till("saka tresne o pod", 9.0, func() -> bool:
+		if b.state in ["aim", "slam"]:
+			p.position.x = b.hand.x
+		return p.dead)
+	await shot("281-pogodjena")
+	l = await _again()
+	p = l.player
+	ok("vraca pred robota", [floorf(p.position.x / 32), Progress.secret, l.wash.amount], [202.0, true, 0.0])
+
+
+## Dvadeseti deo: 13. dan, robot i kraj.
+func _run20() -> void:
+	var l := await _open(13, "282", true)
+	var p := l.player
+	l.has_artifact = true
+	Progress.take_artifact(13)
+	put(l, 202.4, 9.0)
+	var b: RobotBoss = l.get("boss")
+	for left: int in [2, 1, 0]:
+		await _till("olovka %d" % left, 14.0, func() -> bool: return b.pencil != null and l.get("_scene") == "boss")
+		for step in 1500:                           # sklanja se od sake dok ne uzme olovku
+			if b.pencil and b.pencil.held and b.state == ("stuck" if left == 2 else "home"):
+				break
+			p.velocity = Vector2.ZERO
+			p.position = b.pencil.position + Vector2(0, 7) if not b.pencil.held and b.state not in ["aim", "slam"] else Vector2(203.0 * 32, 287)
+			for t in l.things:
+				if t is ExamPage:
+					t.gone = true
+			await get_tree().physics_frame
+		if left == 2:
+			p.position = b.hand + Vector2(0, -6)
+			p.velocity = Vector2(0, 100)
+		else:
+			p.position = b.target() + Vector2(0, 28)
+		await _till("polje stiklirano, ostaje %d" % left, 3.0, func() -> bool: return b.hp == left)
+		await wait(0.3)
+		await shot("%d-stiklirano" % (285 - left))
+	await _till("gomila", 5.0, func() -> bool: return l.get("prof") != null)
+	await wait(1.9)
+	await shot("286-gomila")
+	ok("nije ostala u vazduhu", p.position.y > 270.0, true)
+	await _till("upisuje desetku", 22.0, func() -> bool: return l._said.get("writes", false))
+	await wait(1.9)
+	await shot("287-desetka")
+	await _till("sve boje su se vratile", 12.0, func() -> bool: return l.wash.amount == 1.0)
+	await wait(0.8)
+	await shot("288-boje")
+	await _till("izasli su", 16.0, func() -> bool: return p.position.x > 240.0 * 32 and not Wipe.busy)
+	await wait(1.5)
+	await shot("289-napolju")
+	await _till("svi su tu", 16.0, func() -> bool: return l._said.get("all", false))
+	await wait(0.4)
+	await shot("290-svi")
+	await _till("kafa", 20.0, func() -> bool: return l._said.get("biggest", false))
+	await wait(1.0)
+	await shot("291-kafa")
+	await _till("natpis", 6.0, func() -> bool: return l._said.get("done", false))
+	await wait(0.8)
+	await shot("292-natpis")
+	await _ended(13)
+	ok("svih trinaest i pismo je otkljucano", [Progress.artifacts.size(), Progress.letter_unlocked()], [13, true])
+	await wait(2.0)
+	await shot("293-meni")
+#endregion
+
+
 ## Skoci u mestu, po zelji jos jednom na vrhu, i vrati koliko je visoko stigla.
 func _leap(p: Jovana, twice: bool) -> float:
 	var floor_y := p.position.y

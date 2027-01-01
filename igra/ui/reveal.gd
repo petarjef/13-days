@@ -12,6 +12,7 @@ const HOLD := 3.0
 var picture: Texture2D
 var from: Vector2                                   # odakle krece (na ekranu)
 var small := 28.0                                   # sirina male slike
+var home := Vector2(108, 24)                        # kuda odleti: mesto artefakta u uglu
 var _time := 0.0
 var _leaving := -1.0
 var _canvas := Control.new()
@@ -60,7 +61,7 @@ func _draw_picture() -> void:
 	var size_x := lerpf(small, big.x, k)
 	if _leaving >= 0.0:
 		k = 1.0 - pow(minf(_leaving / LEAVE, 1.0), 2.0)
-		center = Vector2(108, 24).lerp(middle, k)   # mesto artefakta u uglu
+		center = home.lerp(middle, k)
 		size_x = lerpf(20.0, big.x, k)
 	_canvas.draw_rect(Rect2(Vector2.ZERO, screen), Color(Art.INK, 0.72 * k))
 	for i in 3:                                     # topao sjaj iza knjige
