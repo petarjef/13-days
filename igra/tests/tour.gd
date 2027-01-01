@@ -23,6 +23,8 @@ func _ready() -> void:
 			if n is PixelButton or n is OptionRow:
 				(n as Control).mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED)
 	Progress.reset()
+	if _part <= 2:
+		DayCard.stub = 8                            # prva dva dela proveravaju ekrane, pa im posle 7. dana treba probni
 	if _part == 2:
 		for d in range(1, 8):
 			Progress.finish_day(d, d != 3)
@@ -39,28 +41,7 @@ func _ready() -> void:
 		get_tree().change_scene_to_file("res://screens/main.tscn")
 		if "--mouse" in OS.get_cmdline_user_args():
 			_stray_mouse()
-		if _part == 1:
-			await _run()
-		elif _part == 2:
-			await _run2()
-		elif _part == 3:
-			await _run3()
-		elif _part == 4:
-			await _run4()
-		elif _part == 5:
-			await _run5()
-		elif _part == 6:
-			await _run6()
-		elif _part == 7:
-			await _run7()
-		elif _part == 8:
-			await _run8()
-		elif _part == 9:
-			await _run9()
-		elif _part == 10:
-			await _run10()
-		else:
-			await _run11()
+		await call("_run%d" % _part if _part > 1 else "_run")
 		print("obilazak gotov, %d gresaka" % _bad)
 		Progress.reset()
 		get_tree().quit(1 if _bad else 0)).call_deferred()
@@ -1117,6 +1098,102 @@ func _moon() -> void:
 		await wait(DELTA)
 	await wait(0.5)
 	ok("mesec otvara lozinku", main.get("screen") is CodeScreen, true)
+
+
+#region dan8
+## Dvanaesti deo: 8. dan, san o oblacima. Plast, mek oblak, ovca, kravica na balonu, beg od oluje i kisa.
+func _run12() -> void:
+	var l := await _open(8, "150")
+	var p := l.player
+	await shot("151-oblak")
+	put(l, 39.0, 7.0)
+	var puff: SoftCloud
+	for t in l.things:
+		if t is SoftCloud and absf(t.position.x - 39.0 * 32) < 60.0:
+			puff = t
+	await wait(0.3)
+	ok("mek oblak je prvo drzi", [p.is_on_floor(), puff.solid()], [true, true])
+	put(l, 50.0, 7.5)
+	await wait(1.2)
+	await shot("152-profesor")
+	await _till("profesor oduva boje", 8.0, func() -> bool: return p.control and l.wash.amount == 0.0)
+	put(l, 57.0, 2.0)
+	Input.action_press("jump")
+	await wait(0.6)
+	ok("dok drzi skok, lebdi", [p.gliding, p.velocity.y <= Jovana.GLIDE + 1.0], [true, true])
+	await shot("153-lebdi")
+	put(l, 89.8, 6.0)
+	await wait(0.8)
+	ok("vetar je dize", p.velocity.y < -150.0, true)
+	await shot("154-vetar")
+	Input.action_release("jump")
+	await wait(0.4)
+	ok("kad pusti, pada", p.velocity.y > 300.0, true)
+	l = await _again()
+	p = l.player
+	ok("bez checkpointa krece od pocetka", [Progress.checkpoint, p.position.x < 10 * 32], [0, true])
+	l._said["professor"] = true                   # u proveri se preskace susret sa profesorom
+	var flock: Array = l.get("sheep")
+	put(l, 142.9, -4.0)
+	await wait(0.3)
+	_drop(p, flock[1].position.x, flock[1].box().position.y)
+	await wait(0.2)
+	ok("ovca je odbaci uvis", p.velocity.y < -350.0, true)
+	await shot("155-ovca")
+	put(l, 175.0, 2.0)
+	await wait(0.8)
+	await shot("156-krevet")
+	ok("checkpoint kod kreveta", Progress.checkpoint, 8)
+	l.lose()
+	l = await _again()
+	p = l.player
+	ok("vraca kod kreveta", floorf(p.position.x / 32), 176.0)
+	var cow: Cow = l.get("cow")
+	put(l, 187.0, 2.0)
+	await _till("vetar odnese kravicu", 3.0, func() -> bool: return cow.state == "fly")
+	await wait(0.6)
+	await shot("157-kravica")
+	await _till("kravica odleti i vrati se", 24.0, func() -> bool:
+		put(l, 177.0, 2.0)
+		return cow.state == "tied")
+	put(l, 187.0, 2.0)
+	await _till("opet beze", 3.0, func() -> bool: return cow.state == "fly")
+	p.position = cow.position
+	await _till("uhvacena", 2.0, func() -> bool: return l.has_artifact)
+	await wait(0.9)
+	await shot("158-uhvacena")
+	await tap(KEY_W)
+	await wait(0.6)
+	ok("taster sklanja sliku", p.control, true)
+	put(l, 218.4, 2.0)
+	await wait(0.9)
+	await shot("159-munje")
+	put(l, 278.4, -5.0)
+	await wait(1.6)
+	await shot("160-oluja")
+	await _till("oluja krece", 4.0, func() -> bool: return l.get("_scene") == "chase")
+	await until("Try again")
+	l = await _again()
+	p = l.player
+	ok("ko stoji, oluja ga stigne, a kravica ostaje", [Progress.checkpoint, l.has_artifact, p.position.x < 200 * 32], [8, true, true])
+	put(l, 278.4, -5.0)
+	await _till("oluja krece opet", 5.0, func() -> bool: return l.get("_scene") == "chase")
+	put(l, 359.6, -9.5)
+	await _till("poslednji oblak", 2.0, func() -> bool: return l.get("_scene") == "edge")
+	await wait(1.4)
+	await shot("161-poslednji-oblak")
+	await _till("curi", 8.0, func() -> bool: return l._said.get("leak", false))
+	await wait(0.8)
+	await shot("162-curi")
+	await _till("pada", 6.0, func() -> bool: return l.get("_scene") == "fall")
+	await wait(1.6)
+	await shot("163-pada")
+	ok("boje su se vratile", [l.wash.amount > 0.5, p.gliding], [true, true])
+	await _till("ulica", 8.0, func() -> bool: return l.get("_scene") == "home" and p.is_on_floor())
+	await wait(1.0)
+	await shot("164-kisa")
+	await _ended(8)
+#endregion
 
 
 ## Skoci u mestu, po zelji jos jednom na vrhu, i vrati koliko je visoko stigla.

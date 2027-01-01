@@ -14,6 +14,8 @@ var blow_for := 0.0             # 0 = duva stalno
 var calm_for := 0.0
 var on := true
 var shelters: Array[Rect2] = []  # ovde se vetar ne oseca
+## Oseca se samo pod plastom (8. dan), i nema papira koji lete.
+var cape_only := false
 ## 0 mirno, 1 puni vetar.
 var blow := 0.0
 var _clock := 0.0
@@ -53,7 +55,7 @@ func tick(delta: float) -> void:
 			_clock = 0.0
 	blow = move_toward(blow, 1.0 if blowing() else 0.0, delta * 5.0)
 	var p := level.player
-	var inside := area.has_point(p.position + Vector2(0, -4)) and not _sheltered(p)
+	var inside := area.has_point(p.position + Vector2(0, -4)) and not _sheltered(p) and (p.gliding or not cape_only)
 	if inside and blow > 0.0 and not p.dead:
 		p.wind += push.x * blow
 		if push.y < 0.0 and blow > 0.5:
@@ -84,6 +86,9 @@ func _draw() -> void:
 	var a := blow if not warning() else maxf(blow, 0.3)
 	if a <= 0.02:
 		return
+	if cape_only:
+		_wisps(a)
+		return
 	var up := push.y < 0.0
 	var speed := 330.0 if up else push.x * 3.4
 	var span := area.size.y if up else area.size.x
@@ -107,3 +112,36 @@ func _draw() -> void:
 		var across := side * fposmod(i * 0.53 + 0.3, 1.0) + sin(_time * 4.0 + i) * 7.0
 		var at := Vector2(across, span - along) if up else Vector2(along if speed > 0.0 else span - along, across)
 		strip(SHEET, 18, int(_time * 9.0 + i) % 4, (top + at).round(), false, Color(1, 1, 1, minf(minf(along, span - along) / 40.0, 1.0) * a))
+
+
+## Vetar iz sna: deblji prameni koji se na vrhu uviju, i strelice koje pokazuju kuda nosi.
+func _wisps(a: float) -> void:
+	var up := push.y < 0.0
+	var top := area.position - position
+	var span := area.size.y if up else area.size.x
+	var side := area.size.x if up else area.size.y
+	var speed := 260.0 if up else absf(push.x) * 2.2
+	for i in int(side * span / 7000.0) + 4:
+		var k := fposmod(i * 0.618, 1.0)
+		var along := fposmod(_time * speed * (0.8 + 0.4 * k) + i * 97.0, span)
+		var across := fposmod(i * 0.381 + 0.1, 1.0) * (side - 8.0) + 4.0
+		var fade := minf(minf(along, span - along) / 40.0, 1.0) * a
+		var long := 26.0 + 30.0 * k
+		var c := Color(1, 1, 1, 0.85 * fade)
+		if up:
+			var at := (top + Vector2(across, span - along)).round()
+			draw_rect(Rect2(at, Vector2(2, long)), c)
+			draw_rect(Rect2(at + Vector2(2, -2), Vector2(4, 2)), c)
+			draw_rect(Rect2(at + Vector2(6, 0), Vector2(2, 4)), c)
+		else:
+			var s := signf(push.x)
+			var at := (top + Vector2(along if s > 0.0 else span - along, across)).round()
+			draw_rect(Rect2(at.x - (long if s > 0.0 else 0.0), at.y, long, 2), c)
+			draw_rect(Rect2(at.x + (0.0 if s > 0.0 else -2.0), at.y - 4, 2, 4), c)
+			draw_rect(Rect2(at.x + (-4.0 if s > 0.0 else 0.0), at.y - 6, 4, 2), c)
+	if up:
+		for i in int(span / 64.0):
+			var y := roundf(top.y + span - fposmod(_time * 70.0 + i * 64.0, span))
+			for j in 6:
+				draw_rect(Rect2(roundf(top.x + side / 2) - 2 - j * 2, y + j * 2, 4, 2), Color(1, 1, 1, 0.5 * a))
+				draw_rect(Rect2(roundf(top.x + side / 2) - 2 + j * 2, y + j * 2, 4, 2), Color(1, 1, 1, 0.5 * a))

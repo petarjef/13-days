@@ -6,7 +6,7 @@ const CAL := preload("res://assets/ui/cal_day.png")
 const PLACEHOLDER := "res://days/day_placeholder.tscn"
 const MIN_TIME := 2.2
 ## Sta ume samo tog dana (dupli skok...).
-const TODAY: Dictionary[int, String] = {4: "double jump!", 6: "glasses!"}
+const TODAY: Dictionary[int, String] = {4: "double jump!", 6: "glasses!", 8: "a cape! Hold jump to float."}
 
 static var day := 1
 
@@ -15,7 +15,13 @@ var _time := 0.0
 var _front := Control.new()
 
 
+## Provere: za ovaj dan se otvara probni ekran umesto nivoa.
+static var stub := 0
+
+
 static func scene_for(d: int) -> String:
+	if d == stub:
+		return PLACEHOLDER
 	var own := "res://days/day_%02d.tscn" % d
 	return own if ResourceLoader.exists(own) else PLACEHOLDER
 
@@ -52,9 +58,9 @@ func _draw_front() -> void:
 			Art.text(_front, floorf(size.x / 2), o.y + 106, "Today: " + today, Art.WARM, false, 1)
 		return
 	if today:
-		Art.text(_front, floorf(size.x / 2), o.y + 122, "Today: " + today, Art.WARM, false, 1)
+		Art.text(_front, floorf(size.x / 2), o.y + 117, "Today: " + today, Art.WARM, false, 1)
 	var x := o.x + 94
-	var y := o.y + 104
+	var y := o.y + (101 if today else 104)
 	if Settings.movement == Settings.WASD:
 		Art.key(_front, x, y, "A")
 		Art.key(_front, x + 12, y, "D")

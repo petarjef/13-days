@@ -12,6 +12,7 @@ const AGAIN := -540.0           # drugi skok, iz vazduha: jos 92 px (samo na niv
 const RISE := 1578.0
 const FALL := 2800.0
 const MAX_FALL := 580.0
+const GLIDE := 82.0             # koliko brzo tone dok lebdi plastom
 const CUT := 0.5                # rano pusten Space: nizi skok
 const COYOTE := 6               # koliko koraka posle ivice skok jos vazi
 const BUFFER := 7               # koliko koraka pre doskoka se pritisak pamti
@@ -26,6 +27,7 @@ enum F { STAND, WALK, JUMP = 5, BREATH, BLINK, FALL, HURT, FRONT, FRONT_BLINK }
 signal jumped
 signal jumped_again
 signal landed(speed: float)
+signal opened                   # rasirila je plast
 
 ## Kad je false, igrac ne upravlja: hoda sama u smeru auto_dir.
 var control := true
@@ -46,6 +48,12 @@ var wind := 0.0
 var lift := INF
 ## Sajla na kojoj visi (ima grip: gde su joj ruke, i speed: koliko brzo klizi).
 var hang: Cable
+## Plast (8. dan): dok drzi Space i pada, lebdi, a vetar je nosi.
+var cape := false
+var gliding := false
+## Lebdi sama, bez igraca (kraj dana).
+var auto_glide := false
+var _cape: Sprite2D
 var _wind := 0.0
 var _run := 0.0                 # sopstvena brzina, bez vozila
 var _tick := 0
@@ -118,6 +126,7 @@ func tick(delta: float) -> void:
 		_press = NEVER
 		_ground = NEVER
 		floor_now = false
+		gliding = false
 		jumped.emit()
 	elif _air > 0 and _press == _tick and not floor_now:
 		_air -= 1
@@ -128,6 +137,10 @@ func tick(delta: float) -> void:
 	elif control and Input.is_action_just_released("jump") and velocity.y < 0.0 and not _flung:
 		velocity.y *= CUT
 
+	var was_gliding := gliding
+	gliding = cape and (held or auto_glide) and not floor_now and (velocity.y > 0.0 or gliding)
+	if gliding and not was_gliding:
+		opened.emit()
 	if dir != 0.0:
 		facing = int(dir)
 	var acc := AIR_ACC if not floor_now else GROUND_STOP if dir == 0.0 or dir * _run < 0.0 else GROUND_ACC
@@ -149,7 +162,11 @@ func tick(delta: float) -> void:
 	if lifted:
 		g = 0.0
 		velocity.y = move_toward(velocity.y, lift, 2600.0 * delta)
-		_ground = _tick                           # iz stuba vetra moze da skoci
+		if not cape:
+			_ground = _tick                       # iz stuba vetra moze da skoci
+	elif gliding:
+		g = 0.0
+		velocity.y = move_toward(velocity.y, GLIDE, 2200.0 * delta)
 	velocity.y += g
 	var fall_speed := velocity.y
 	var was_x := position.x
@@ -174,6 +191,7 @@ func tick(delta: float) -> void:
 
 ## Odskok posle gazenja protivnika. Ako drzi Space, odskace vise.
 func bounce(strong := false) -> void:
+	gliding = false
 	velocity.y = JUMP if strong or Input.is_action_pressed("jump") and control else JUMP * 0.62
 	_air = air_jumps
 	_ground = NEVER
@@ -182,6 +200,7 @@ func bounce(strong := false) -> void:
 
 ## Odbaci je uvis zadatom brzinom (tenda, para iz solje).
 func fling(speed: float) -> void:
+	gliding = false
 	velocity.y = -speed
 	_flung = true
 	_air = air_jumps
@@ -201,6 +220,20 @@ func wear(sheet: Texture2D) -> void:
 	_sprite.texture = sheet
 
 
+## Plast: kratak je vec na slicicama (sheet), a u vazduhu se siri posebna slika iza nje (fly: tri za lebdenje, jedna za skok).
+func wear_cape(sheet: Texture2D, fly: Texture2D) -> void:
+	cape = true
+	wear(sheet)
+	_cape = Sprite2D.new()
+	_cape.texture = fly
+	_cape.hframes = 4
+	_cape.centered = false
+	_cape.offset = Vector2(-52, -67)
+	_cape.visible = false
+	add_child(_cape)
+	move_child(_cape, 0)
+
+
 ## Sajla je pustila na kraju: zadrzi brzinu.
 func drop(speed: float) -> void:
 	velocity.y = 0.0
@@ -210,6 +243,9 @@ func drop(speed: float) -> void:
 
 func die() -> void:
 	hang = null
+	gliding = false
+	if _cape:
+		_cape.visible = false
 	dead = true
 	control = false
 	z_index = 60
@@ -241,11 +277,15 @@ func _step_up(dir: float) -> void:
 
 
 func _animate(delta: float, speed: float) -> void:
+	if _cape:
+		_cape.visible = not is_on_floor() and not front
+		_cape.flip_h = facing < 0
+		_cape.frame = int(_time * 9.0) % 3 if gliding else 3
 	_sprite.flip_h = facing < 0 and not front
 	if front:
 		_sprite.frame = F.FRONT_BLINK if fmod(_time, 2.6) > 2.45 else F.FRONT
 	elif not is_on_floor():
-		_sprite.frame = F.JUMP if velocity.y < 60.0 else F.FALL
+		_sprite.frame = F.JUMP if velocity.y < 60.0 and not gliding else F.FALL
 	elif speed > 25.0:
 		_step_time += delta * lerpf(6.0, 11.0, speed / RUN)
 		_sprite.frame = F.WALK + int(_step_time) % 4
