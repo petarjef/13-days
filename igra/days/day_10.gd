@@ -44,7 +44,7 @@ const SAY := {
 	"sunk": "THE SALT MELTED\nMY OWN ICE...",
 	"hop": "Thanks for the\nbridge, Professor!",
 	"warm": "Your hand is warm.",
-	"keep": "Good. I am\nkeeping yours.",
+	"keep": "Don't worry.\nI'm not letting go.",
 	"lights": "What are those lights?",
 	"park": "An amusement park.\nTomorrow?",
 }

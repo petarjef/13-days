@@ -1442,6 +1442,9 @@ func _run14() -> void:
 	await _till("za ruke", 6.0, func() -> bool: return petar.holding)
 	await wait(1.6)
 	await shot("208-za-ruke")
+	await _till("Petar odgovara", 5.0, func() -> bool: return l._said.get("keep", false))
+	await wait(0.5)
+	await shot("208b-odgovor")
 	ok("boje su se vratile", l.wash.amount, 1.0)
 	await _till("svetla", 9.0, func() -> bool: return l._said.get("park", false))
 	await wait(0.5)
@@ -1925,13 +1928,17 @@ func _run18() -> void:
 	await tap(KEY_W)
 	await _till("opet na usmenom", 4.0, func() -> bool: return p.position.x > 300.0 * 32 and p.control)
 	ok("krece od prvog pitanja", [oral.at, oral.active], [0, true])
-	for i in 3:
+	for i in OralExam.COUNT:
 		await _till("pitanje %d" % (i + 1), 4.0, func() -> bool: return oral.at == i and oral.wait <= 0.0)
-		p.position = oral.tiles[oral.right]
+		await wait(1.2)
+		await shot("272-pitanje-%d" % (i + 1))
+		if i == 1:                                  # stoji na ploci i cita: ne sme da joj se uracuna
+			await wait(1.8)
+			ok("ima vremena da procita", [oral.at, oral.active, oral.wait <= 0.0], [1, true, true])
+		p.position = oral.tiles[oral.right] + Vector2(0, -20)
 		await _till("tacno %d" % (i + 1), 4.0, func() -> bool: return oral.wait > 0.0)
-		if i == 0:
-			await wait(0.3)
-			await shot("272-tacno")
+		await wait(0.3)
+		await shot("272-tacno-%d" % (i + 1))
 	await _till("buket", 5.0, func() -> bool: return l.has_artifact)
 	await wait(0.9)
 	await shot("273-buket")

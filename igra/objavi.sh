@@ -34,5 +34,5 @@ if git -C "$W" diff --cached --quiet; then
 	echo "nema nista novo za objavu"
 	exit 0
 fi
-git -C "$W" commit -qm "Web $(date +%d.%m.%Y)"
+git -C "$W" commit -qm "Publish web build $(date +%Y-%m-%d)"
 git -C "$W" push origin gh-pages

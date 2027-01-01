@@ -19,10 +19,12 @@ const SAY := {
 	"check": "Made it. Now, where\nis that hall?",
 	"door": "Oral exam. Extra credit?\nI do like extra credit.",
 	"clerk": "Number 13! Your last one.\nNo books. Just your own days.",
-	"how": "Three questions. Stand on\nthe right answer, dear.",
+	"how": "Five questions. Stand on\nthe right answer, dear.",
 	"right1": "Correct!",
 	"right2": "Correct again!",
-	"right3": "Full marks! I have something\nfor our graduate.",
+	"right3": "Three in a row.\nVery good, dear.",
+	"right4": "One more.\nNo pressure.",
+	"right5": "Full marks! I have something\nfor our graduate.",
 	"wrong": "Hm. That was\nsomebody else's day.",
 	"fell": "I was there!\nI should know this.",
 	"flowers": "Flowers and a cap! Now\nI really have to pass.",
@@ -231,10 +233,10 @@ func _answered(right: bool, left: int) -> void:
 	if not right:
 		say(clerk, 80, SAY.wrong, 1.6)
 		return
-	say(clerk, 80, SAY["right%d" % (3 - left)], 2.0 if left else 2.4)
+	say(clerk, 80, SAY["right%d" % (OralExam.COUNT - left)], 2.0 if left else 2.4)
 	if left:
 		return
-	_scene = "wait"                                 # tri od tri
+	_scene = "wait"                                 # sve tacno
 	player.control = false
 	player.stop()
 	Sound.play("full_marks")

@@ -16,6 +16,7 @@ func _ready() -> void:
 	_letter()
 	_settings()
 	_device()
+	_oral()
 	_clean()
 	print("%d provera, %d gresaka" % [_count, _bad])
 	get_tree().quit(1 if _bad else 0)
@@ -194,6 +195,24 @@ func _code() -> void:
 	Progress.reset()
 	ok("New Game brise i otkljucano", Progress.has_progress(), false)
 	_clean()
+
+
+## Usmeni ispit u 13. danu: pet pitanja, svako sa svojim bojama, a svaki tekst staje na tablu i na plocu.
+func _oral() -> void:
+	ok("pet pitanja, pet tabli, pet kompleta ploca", [OralExam.POOL.size(), OralExam.BOARD.size(), OralExam.INKS.size()], [OralExam.COUNT, OralExam.COUNT, OralExam.COUNT])
+	var colours := {}
+	for i in OralExam.COUNT:
+		colours[OralExam.BOARD[i]] = true
+		ok("ploce %d su tri razne boje" % i, [OralExam.INKS[i].size(), OralExam.INKS[i][0] != OralExam.INKS[i][1] and OralExam.INKS[i][1] != OralExam.INKS[i][2] and OralExam.INKS[i][0] != OralExam.INKS[i][2]], [3, true])
+	ok("svaka tabla je druge boje", colours.size(), OralExam.COUNT)
+	for group in OralExam.POOL:
+		ok("iz grupe moze dvaput bez ponavljanja", group.size() > 1, true)
+		for q: Array in group:
+			ok("tri razlicita odgovora: " + q[0], [q.size(), q[1] != q[2] and q[2] != q[3] and q[1] != q[3]], [4, true])
+			for line: String in q[0].split("\n"):
+				ok("staje na tablu: " + line, Art.text_width(line, true) * 2 <= 404, true)
+			for i in range(1, 4):
+				ok("staje na plocu: " + q[i], Art.text_width(q[i]) * 2 <= int(OralExam.WIDE) - 6, true)
 
 
 func _letter() -> void:
