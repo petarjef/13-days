@@ -17,6 +17,7 @@ Progress="*res://autoload/progress.gd"
 Settings="*res://autoload/settings.gd"
 Sound="*res://autoload/sound.gd"
 Wipe="*res://autoload/wipe.gd"
+Warm="*res://autoload/warm.gd"
 
 [display]
 

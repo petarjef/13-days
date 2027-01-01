@@ -10,6 +10,8 @@ var days_done := 0
 var artifacts: Array[int] = []
 ## Dan u kome je dostignut checkpoint (0 = nijedan). Nivo i game over odatle znaju gde se nastavlja.
 var checkpoint := 0
+## U tom danu je dostignut i tajni checkpoint, dalje od obicnog. Igracu se to nigde ne kaze.
+var secret := false
 ## Dan u kome je artefakt vec uzet, a dan jos nije zavrsen (0 = nijedan). Ne gubi se posle game overa.
 var found := 0
 ## Sta je meni vec prikazao. Razlika do pravog stanja se u meniju pokaze kao novi blok ili lampion.
@@ -50,8 +52,9 @@ func mark_seen() -> void:
 	seen_artifacts = artifacts.duplicate()
 
 
-func reach_checkpoint(day: int) -> void:
+func reach_checkpoint(day: int, is_secret := false) -> void:
 	checkpoint = day
+	secret = is_secret
 	save_file()
 
 
@@ -63,6 +66,7 @@ func take_artifact(day: int) -> void:
 func clear_checkpoint() -> void:
 	if checkpoint or found:
 		checkpoint = 0
+		secret = false
 		found = 0
 		save_file()
 
@@ -87,6 +91,7 @@ func finish_day(day: int, found_artifact: bool) -> void:
 		artifacts.append(day)
 		artifacts.sort()
 	checkpoint = 0
+	secret = false
 	found = 0
 	save_file()
 	changed.emit()
@@ -96,6 +101,7 @@ func reset() -> void:
 	days_done = 0
 	artifacts.clear()
 	checkpoint = 0
+	secret = false
 	found = 0
 	mark_seen()
 	if FileAccess.file_exists(path + ".bak"):
@@ -110,7 +116,7 @@ func save_file(keep_backup := true) -> void:
 	if f == null:
 		push_warning("Progres nije sacuvan: %s" % error_string(FileAccess.get_open_error()))
 		return
-	f.store_string(JSON.stringify({"version": 1, "days_done": days_done, "artifacts": artifacts, "checkpoint": checkpoint, "found": found}))
+	f.store_string(JSON.stringify({"version": 1, "days_done": days_done, "artifacts": artifacts, "checkpoint": checkpoint, "secret": secret, "found": found}))
 	f.close()
 	if keep_backup and not _read(path).is_empty():
 		DirAccess.copy_absolute(path, path + ".bak")
@@ -132,6 +138,8 @@ func load_file() -> void:
 	artifacts.sort()
 	var c: Variant = d.get("checkpoint", 0)
 	checkpoint = clampi(int(c), 0, current_day()) if c is float else 0
+	var s: Variant = d.get("secret", false)
+	secret = checkpoint > 0 and s is bool and s
 	var t: Variant = d.get("found", 0)
 	found = clampi(int(t), 0, current_day()) if t is float else 0
 	mark_seen()

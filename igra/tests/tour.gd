@@ -981,13 +981,16 @@ func _run10() -> void:
 	var x := p.position.x
 	await _till("senka je nosi", 5.0, func() -> bool: return bird.carries(p) and absf(p.position.x - x) > 24.0)
 	await shot("134-ptica")
+	ok("tajni checkpoint je upisan, a nista se ne vidi", [Progress.secret, l.hud._toast == "Checkpoint"], [true, false])
 	put(l, 163.6, 9.9)
 	l = await _again()
 	p = l.player
-	ok("u rupi se gubi, a vraca se gore", [Progress.checkpoint, l.get("_scene")], [7, "top"])
-	l.set("_scene", "film")
-	(l.get("flood") as Flood).gone = true
-	l.set("petar", l.add_thing(Petar.new(141.2 * 32, 288)))
+	petar = l.get("petar")
+	ok("u rupi se gubi, a krece od senki", [Progress.checkpoint, Progress.secret, l.get("_scene"), roundf(p.position.x / 32)], [7, true, "film", 145.0])
+	ok("Petar je kod projektora, a artefakt je ostao", [petar != null and petar.position.y == 288.0, l.has_artifact], [true, true])
+	await wait(1.0)
+	ok("replika o senkama se ne ponavlja", l._bubbles.size(), 0)
+	await shot("134b-od-senki")
 	put(l, 212.0, 9.0)
 	await _till("bos krece", 5.0, func() -> bool: return p.control and l.get("_scene") == "boss")
 	var prof: ShadowProf = l.get("prof")

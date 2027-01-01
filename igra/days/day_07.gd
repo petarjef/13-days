@@ -95,7 +95,9 @@ func _build() -> void:
 	_bucket.z_index = 32
 	_bucket.draw.connect(_draw_bucket)
 	add_child(_bucket)
-	if Progress.checkpoint == DayCard.day:
+	if Progress.checkpoint == DayCard.day and Progress.secret:
+		_from_the_shadows()
+	elif Progress.checkpoint == DayCard.day:
 		player.position = Vector2((CHECK + 1.0) * T, UP * T)
 		zone = TOP_ROOM * T
 		wash.amount = 0.35
@@ -108,6 +110,20 @@ func _build() -> void:
 		wash.amount = 1.0
 		_said["start"] = intro_seen
 		intro_seen = true
+
+
+## Tajni checkpoint: projektor vec radi i Petar je kod njega. Ko izgubi na senkama ili kod bosa, krece odavde.
+func _from_the_shadows() -> void:
+	player.position = Vector2(144.6 * T, BASE)
+	zone = HALL * T
+	wash.amount = 0.5
+	flood.gone = true
+	petar = add_thing(Petar.new(141.2 * T, BASE))
+	_room.cinema = true
+	_light = 1.0
+	_scene = "film"
+	for k: String in ["popcorn", "shadows"]:        # popcorn: Petar i dalje nosi kokice
+		_said[k] = true
 
 
 # ---------------------------------------------------------------- slaganje: kafic
@@ -312,12 +328,12 @@ func _film() -> void:
 	add_thing(Jaw.new(Vector2(172.4, 7.4) * T, 0.0))
 	add_thing(Jaw.new(Vector2(175.8, 7.4) * T, Jaw.period() * 0.5))
 	coin_row(173.6, 6.2, 2, 0.8)
-	dog = add_thing(Puppet.new(Vector2(181.0, 7.4) * T, Vector2(181.0, 3.6) * T, true, 74.0))
+	dog = add_thing(Puppet.new(Vector2(181.0, 7.4) * T, Vector2(181.0, 4.2) * T, true, 64.0))      # i kad je gore, sa ivice moze da se doskoci
 	add_thing(Jaw.new(Vector2(187.8, 3.2) * T, 0.8))
 	coin_row(185.0, 2.1, 2)
 	coin_row(189.6, 2.1, 2)
-	add_thing(Puppet.new(Vector2(194.2, 4.0) * T, Vector2(201.6, 5.6) * T))
-	add_thing(Jaw.new(Vector2(198.0, 11.0) * T, 0.4, 222.0))
+	(add_thing(Puppet.new(Vector2(194.2, 4.0) * T, Vector2(201.6, 5.6) * T)) as Puppet).rest = 1.2
+	(add_thing(Jaw.new(Vector2(198.0, 11.0) * T, 0.4, 222.0)) as Jaw).stay = 0.5
 	coin_arc(194.6, 201.2, 2.9, 0.9, 5)
 	coin_row(205.0, 4.9, 4)
 	# svetlo iz projektora
@@ -618,6 +634,7 @@ func _in_lobby(x: float) -> void:
 
 func _in_film(x: float) -> void:
 	if _clock > 0.4 and _once("shadows"):
+		secret_checkpoint()
 		say(petar, 88, SAY.shadows, 3.6)
 		_later(1.4, func() -> void:
 			Sound.play("reel")

@@ -10,6 +10,7 @@ const GROUND := preload("res://assets/day01/ground.png")
 const EDGE := preload("res://assets/day01/edge.png")
 const COIN := preload("res://assets/day01/coin.png")
 const NEAR := 460.0             # sve sto je dalje od kamere miruje
+const PIECE := 16               # podloga se crta u komadima od ovoliko polja, pa se crta samo ono sto se vidi
 
 var player := Jovana.new()
 var cam := Camera2D.new()
@@ -52,7 +53,6 @@ func _ready() -> void:
 	Settings.use_world_view(true)
 	tree_exiting.connect(func() -> void: Settings.use_world_view(false))
 	cam.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
-	_art.draw.connect(_draw_ground)
 	_pits.draw.connect(_draw_pits)
 	_pits.z_index = -6
 	_coin_art.z_index = 24
@@ -226,6 +226,12 @@ func checkpoint(at: Vector2) -> void:
 	hud.toast("Checkpoint")
 
 
+## Checkpoint za koji igrac ne zna: nema zvuka, iskri ni natpisa. Vidi se tek kad izgubi.
+func secret_checkpoint() -> void:
+	if not (Progress.checkpoint == DayCard.day and Progress.secret):
+		Progress.reach_checkpoint(DayCard.day, true)
+
+
 func take_artifact(at: Vector2) -> void:
 	if has_artifact:
 		return
@@ -263,17 +269,24 @@ func _body(r: Rect2, one_way := false) -> StaticBody2D:
 ## Ulica od polja x0 do x1. row je visina gornje ivice (9 = obicna ulica, manje je vise). kind: walk ili road.
 func ground(x0: float, x1: float, row := 9.0, kind := "walk") -> void:
 	var y := row * T
-	floors.append({"x0": x0 * T, "x1": x1 * T, "y": y, "kind": kind})
+	_floor({"x0": x0 * T, "x1": x1 * T, "y": y, "kind": kind})
 	_body(Rect2(x0 * T, y, (x1 - x0) * T, BOTTOM + 200 - y))
-	_art.queue_redraw()
 
 
 ## Medjusprat od polja x0 do x1, debeo 20 px. Slika je slab.png tog dana.
 func slab(x0: float, x1: float, row: float) -> void:
 	slab_art = tex("slab")
-	floors.append({"x0": x0 * T, "x1": x1 * T, "y": row * T, "kind": "slab"})
+	_floor({"x0": x0 * T, "x1": x1 * T, "y": row * T, "kind": "slab"})
 	_body(Rect2(x0 * T, row * T, (x1 - x0) * T, 20))
-	_art.queue_redraw()
+
+
+## Upise pod i napravi komade slike. Jedna slika za ceo nivo bi se u svakom frejmu cela slala grafickoj.
+func _floor(f: Dictionary) -> void:
+	floors.append(f)
+	for from in range(int(f.x0), int(f.x1), PIECE * T):
+		var p := Node2D.new()
+		p.draw.connect(_draw_floor.bind(p, f, from, mini(from + PIECE * T, int(f.x1))))
+		_art.add_child(p)
 
 
 ## Nevidljiv zid.
@@ -382,31 +395,36 @@ func _draw_pits() -> void:
 	_pits.draw_rect(Rect2(from, BASE + 2, to - from, 5), Color(0.08, 0.07, 0.13, 0.55))
 
 
-func _draw_ground() -> void:
-	for f in floors:
-		if f.kind == "slab":
-			var t := slab_art
-			for x in range(int(f.x0), int(f.x1), T):
-				var w := mini(T, int(f.x1) - x)
-				_art.draw_texture_rect_region(t, Rect2(x, f.y, w, 20), Rect2(0, 0, w, 20))
-			_art.draw_rect(Rect2(f.x0, f.y, 1, 20), Art.INK)
-			_art.draw_rect(Rect2(f.x1 - 1, f.y, 1, 20), Art.INK)
-			continue
-		var pics: Array = floor_art.get(f.kind, [GROUND, EDGE])
-		var x := int(f.x0)
-		var i := 0
-		while x < int(f.x1):
-			var w := mini(T, int(f.x1) - x)
-			var road: bool = f.kind == "road"
-			var top := 96 if road else 32 if i % 5 == 3 else 0
-			_art.draw_texture_rect_region(pics[0], Rect2(x, f.y, w, T), Rect2(top, 0, w, T))
-			for y in range(int(f.y) + T, int(BOTTOM) + 40, T):
-				_art.draw_texture_rect_region(pics[0], Rect2(x, y, w, T), Rect2(128 if road else 64, 0, w, T))
-			x += T
-			i += 1
-		if f.kind != "road":
-			for y in range(int(f.y) + 13, int(BOTTOM) + 40, T):
-				_art.draw_texture_rect_region(pics[1], Rect2(f.x0, y, 4, T), Rect2(0, 0, 4, T))
-				_art.draw_texture_rect_region(pics[1], Rect2(f.x1 - 4, y, 4, T), Rect2(4, 0, 4, T))
-			_art.draw_rect(Rect2(f.x0, f.y, 1, 13), Art.INK)
-			_art.draw_rect(Rect2(f.x1 - 1, f.y, 1, 13), Art.INK)
+## Komad poda f od piksela from do to. Ivice crtaju samo prvi i poslednji komad.
+func _draw_floor(p: Node2D, f: Dictionary, from: int, to: int) -> void:
+	var first: bool = from == int(f.x0)
+	var last: bool = to == int(f.x1)
+	if f.kind == "slab":
+		for x in range(from, to, T):
+			var w := mini(T, to - x)
+			p.draw_texture_rect_region(slab_art, Rect2(x, f.y, w, 20), Rect2(0, 0, w, 20))
+		if first:
+			p.draw_rect(Rect2(f.x0, f.y, 1, 20), Art.INK)
+		if last:
+			p.draw_rect(Rect2(f.x1 - 1, f.y, 1, 20), Art.INK)
+		return
+	var pics: Array = floor_art.get(f.kind, [GROUND, EDGE])
+	var road: bool = f.kind == "road"
+	for x in range(from, to, T):
+		var w := mini(T, to - x)
+		var i := (x - int(f.x0)) / T
+		var top := 96 if road else 32 if i % 5 == 3 else 0
+		p.draw_texture_rect_region(pics[0], Rect2(x, f.y, w, T), Rect2(top, 0, w, T))
+		for y in range(int(f.y) + T, int(BOTTOM) + 40, T):
+			p.draw_texture_rect_region(pics[0], Rect2(x, y, w, T), Rect2(128 if road else 64, 0, w, T))
+	if road:
+		return
+	for y in range(int(f.y) + 13, int(BOTTOM) + 40, T):
+		if first:
+			p.draw_texture_rect_region(pics[1], Rect2(f.x0, y, 4, T), Rect2(0, 0, 4, T))
+		if last:
+			p.draw_texture_rect_region(pics[1], Rect2(f.x1 - 4, y, 4, T), Rect2(4, 0, 4, T))
+	if first:
+		p.draw_rect(Rect2(f.x0, f.y, 1, 13), Art.INK)
+	if last:
+		p.draw_rect(Rect2(f.x1 - 1, f.y, 1, 13), Art.INK)

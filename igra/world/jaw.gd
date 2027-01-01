@@ -9,6 +9,7 @@ const UP := 0.75
 const DOWN := 0.25
 
 var tall := 104.0               # koliko izadje iznad poda
+var stay := UP                  # koliko stoji napolju; sto krace, to duze ceka sakrivena, pa ritam ostaje isti
 var _t := 0.0
 
 
@@ -27,21 +28,26 @@ static func period() -> float:
 ## Koliko viri iznad poda u trenutku t (0 do 1).
 func out(t: float) -> float:
 	t = fposmod(t, period())
-	if t < HIDE:
+	t -= _bite() - PEEK
+	if t < 0.0:
 		return 0.0
-	t -= HIDE
 	if t < PEEK:
 		return 0.24 * minf(t / 0.12, 1.0)
 	t -= PEEK
-	if t < UP:
+	if t < stay:
 		return minf(0.24 + t / 0.10 * 0.76, 1.0)
-	return 1.0 - (t - UP) / DOWN
+	return 1.0 - (t - stay) / DOWN
+
+
+## Trenutak kad ugrize.
+func _bite() -> float:
+	return HIDE + PEEK + UP - stay
 
 
 func tick(delta: float) -> void:
 	var was := _t
 	_t = fposmod(_t + delta, period())
-	if was < HIDE + PEEK and _t >= HIDE + PEEK and absf(position.x - level.player.position.x) < 330.0:
+	if was < _bite() and _t >= _bite() and absf(position.x - level.player.position.x) < 330.0:
 		Sound.play("snap", 0.7)
 	queue_redraw()
 
@@ -60,7 +66,7 @@ func _draw() -> void:
 	var h := roundf(tall * out(_t))
 	if h < 1.0:
 		return
-	var t := _t - HIDE - PEEK
+	var t := _t - _bite()
 	var f := 0 if t < 0.0 else 2 if fmod(t, 0.36) < 0.2 else 0
 	var off := roundf(sin(_t * 60.0)) if t < 0.0 else 0.0
 	draw_texture_rect_region(PIC, Rect2(-42 + off, -h, 84, minf(h, 130.0)), Rect2(f * 84, 0, 84, minf(h, 130.0)))

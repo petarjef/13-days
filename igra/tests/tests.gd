@@ -108,6 +108,27 @@ func _checkpoint() -> void:
 	_write(Progress.path, "{\"days_done\": 1, \"artifacts\": []}")
 	Progress.load_file()
 	ok("stari fajl bez checkpointa radi", [Progress.days_done, Progress.checkpoint], [1, 0])
+	# tajni checkpoint (7. dan, kad krenu senke)
+	Progress.reset()
+	Progress.reach_checkpoint(1)
+	ok("obican checkpoint nije tajni", Progress.secret, false)
+	Progress.reach_checkpoint(1, true)
+	Progress.secret = false
+	Progress.load_file()
+	ok("tajni checkpoint je sacuvan", [Progress.checkpoint, Progress.secret], [1, true])
+	Progress.clear_checkpoint()
+	Progress.load_file()
+	ok("igranje ispocetka brise i tajni", [Progress.checkpoint, Progress.secret], [0, false])
+	Progress.reach_checkpoint(1, true)
+	Progress.finish_day(1, false)
+	ok("predjen dan brise i tajni", Progress.secret, false)
+	Progress.reach_checkpoint(2, true)
+	Progress.reset()
+	ok("New Game brise i tajni", Progress.secret, false)
+	for bad: String in ["\"checkpoint\": 2, \"secret\": \"x\"", "\"checkpoint\": 2, \"secret\": 1", "\"checkpoint\": 0, \"secret\": true", "\"checkpoint\": 2"]:
+		_write(Progress.path, "{\"days_done\": 1, \"artifacts\": [], %s}" % bad)
+		Progress.load_file()
+		ok("los tajni checkpoint se ignorise (%s)" % bad, Progress.secret, false)
 	Progress.reset()
 
 

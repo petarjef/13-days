@@ -21,6 +21,8 @@ void fragment() {
 	COLOR = vec4(c, 1.0);
 }"
 
+## Jedan sejder za sve nivoe. Prevede se samo jednom, na pocetnom ekranu (warm.gd), da igra kasnije ne zastane.
+static var shader := _make_shader()
 ## 0 = crno-belo, 1 = sve boje.
 var amount := 1.0
 var _mat := ShaderMaterial.new()
@@ -31,10 +33,14 @@ var _wave: Tween
 
 func _init() -> void:
 	z_index = 20
+	_mat.shader = shader
+	material = _mat
+
+
+static func _make_shader() -> Shader:
 	var s := Shader.new()
 	s.code = SHADER
-	_mat.shader = s
-	material = _mat
+	return s
 
 
 func tick(v: Rect2) -> void:

@@ -1,7 +1,7 @@
 extends Level
 ## 4. dan: park. Profesor je dresirao golubove da kradu novcice, a ona samo danas moze da skoci jos jednom iz vazduha.
 ## Redom: livada, poplavljeno igraliste, krosnje, jezerce sa lokvanjima (checkpoint kod kolica sa kiflama), pa camac kojim vesla Petar.
-## Tajni artefakt su cipele: donosi ih mali gladni golub ako dobije kiflu iz gnezda lopova. Ko ga zgazi, ne dobije nista.
+## Tajni artefakt su braon mokasine: donosi ih mali gladni golub ako dobije kiflu iz gnezda lopova. Ko ga zgazi, ne dobije nista.
 
 ## Sve sto se u ovom danu kaze. Slobodno menjaj, \n je novi red.
 const SAY := {
@@ -30,7 +30,7 @@ const SAY := {
 	"flock": "All my coins!",
 	"shoo": "Hey! Leave her alone!",
 	"saved": "Look at them run!",
-	"thanks": "Thank you, captain.",
+	"thanks": "Thank you, Petar.",
 	"anytime": "Any time.",
 	"mall": "Next stop: the mall!",
 }
@@ -480,7 +480,7 @@ func _box_is_here() -> void:
 		say(player, 84, SAY.gift, 2.0)
 
 
-## Kutija se otvori i cipele se vide izbliza.
+## Kutija se otvori i mokasine se vide izbliza.
 func _open_box() -> void:
 	box_art.visible = false
 	take_artifact(little.box_at + Vector2(0, -20))

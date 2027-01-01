@@ -18,6 +18,8 @@ void fragment() {
 	COLOR = vec4(0.09, 0.08, 0.16, a * amount);
 }"
 
+## Jedan sejder za sve nivoe, isto kao u wash.gd.
+static var shader := _make_shader()
 var amount := 0.0
 var radius := 96.0
 ## Drugo svetlo, na primer lampa kod prave ulice. Dok je lamp_radius 0, nema ga.
@@ -29,10 +31,14 @@ var _size := Vector2.ZERO
 
 func _init() -> void:
 	z_index = 40
+	_mat.shader = shader
+	material = _mat
+
+
+static func _make_shader() -> Shader:
 	var s := Shader.new()
 	s.code = SHADER
-	_mat.shader = s
-	material = _mat
+	return s
 
 
 func tick(v: Rect2, at: Vector2) -> void:

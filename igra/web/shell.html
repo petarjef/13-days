@@ -36,6 +36,33 @@ $GODOT_HEAD_INCLUDE
 	<div id="error" hidden></div>
 </div>
 <noscript>This game needs JavaScript.</noscript>
+<script>
+// Godot u svakom frejmu pita graficku da li je ukljucen SCISSOR_TEST. Browser tada stane i ceka da ona zavrsi sve
+// sto je dobila, pa svaki njen zastoj zaustavi celu igru. Zato ovde pamtimo odgovor, a grafickoj ga ne trazimo.
+(() => {
+	const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
+	if (!P) {
+		return;
+	}
+	const SCISSOR = WebGL2RenderingContext.SCISSOR_TEST;
+	const { enable, disable, getParameter } = P;
+	P.enable = function (what) {
+		if (what === SCISSOR) {
+			this.scissorOn = true;
+		}
+		enable.call(this, what);
+	};
+	P.disable = function (what) {
+		if (what === SCISSOR) {
+			this.scissorOn = false;
+		}
+		disable.call(this, what);
+	};
+	P.getParameter = function (what) {
+		return what === SCISSOR ? this.scissorOn === true : getParameter.call(this, what);
+	};
+})();
+</script>
 <script src="$GODOT_URL"></script>
 <script>
 (() => {

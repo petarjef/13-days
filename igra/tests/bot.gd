@@ -25,6 +25,7 @@ var _day := 1
 var _last_at := Vector2.ZERO       # gde je bio kad se poslednji put stvarno pomerio
 var _since := 0.0
 var _log := 0.0                 # od kog polja ispisuje svaki korak
+var _meter: Node                # --meter: koliko staje frejm, po delovima nivoa (meter.gd)
 
 
 func _ready() -> void:
@@ -40,10 +41,14 @@ func _ready() -> void:
 			"--tries": _max_tries = int(v)
 			"--log": _log = float(v)
 			"--every": _every = float(v)
+			"--meter":
+				_meter = (load("res://tests/meter.gd") as GDScript).new()
+				_meter.set("bot", self)
+				add_child(_meter)
 	process_physics_priority = -10
 	Progress.reset()
 	Progress.finish_day(1, false) if "--replay" in OS.get_cmdline_user_args() else null
-	Progress.reach_checkpoint(_day) if "--check" in OS.get_cmdline_user_args() else null
+	Progress.reach_checkpoint(_day, "--secret" in OS.get_cmdline_user_args()) if "--check" in OS.get_cmdline_user_args() else null
 	(func() -> void:
 		get_tree().current_scene = null
 		reparent(get_tree().root)
@@ -142,6 +147,8 @@ func _done(what: String) -> void:
 	for d in _deaths:
 		print("   ", d)
 	set_physics_process(false)
+	if _meter:
+		_meter.call("report")
 	Progress.reset()
 	get_tree().quit()
 

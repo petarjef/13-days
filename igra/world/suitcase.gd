@@ -72,7 +72,8 @@ class Row extends Thing:
 		if _next <= 0.0 and absf(p.position.y - (_points[0].y + _points[1].y) / 2) < 260.0:
 			_next = _gap
 			_open = 1.0
-			level.add_thing(Suitcase.new(_points, _speed))
+			# ide do kraja i kad nije blizu kamere: inace stoje na pocetku trake i gomilaju se dok ona ne dodje
+			(level.add_thing(Suitcase.new(_points, _speed)) as Suitcase).always = true
 		queue_redraw()
 
 	func _draw() -> void:

@@ -12,6 +12,7 @@ const FLIGHTS: Dictionary = {17.0: [21.4, 1.4], 48.3: [52.8, -9.0], 63.7: [59.6,
 
 var _aim := INF
 var _fly: Array = []
+var _stuck := 0                 # koliko koraka vec ceka ispred saka
 
 
 func _init() -> void:
@@ -213,9 +214,13 @@ func _film(p: Jovana, x: float) -> void:
 				_aim = -2.0
 				_jump(18)
 		return
-	if not _safe(p, 1.0):
+	# ako dugo nema trenutka za obe sake odjednom, prodje prvu i saceka izmedju njih, kao covek
+	if not _safe(p, 1.0, 0.55 if _stuck < 180 else 0.36):
+		_stuck += 1
 		_go(0.0 if _safe(p, 0.0) else -1.0)
 		return
+	if p.position.x > 176.6 * T:
+		_stuck = 0
 	_go(1.0)
 
 

@@ -12,6 +12,7 @@ const NAMES: Array[String] = ["move", "select", "back", "bloom", "flip", "block"
 	"steam", "bubble", "drip", "crunch", "flood", "lever", "shop", "wrong", "reel", "snap", "slap", "clap"]
 
 var _players: Dictionary[String, AudioStreamPlayer] = {}
+var _ready_count := 0
 
 
 func _ready() -> void:
@@ -22,6 +23,14 @@ func _ready() -> void:
 		p.max_polyphony = 3
 		add_child(p)
 		_players[n] = p
+	set_process(AudioServer.has_method("register_stream_as_sample") and OS.has_feature("web"))
+
+
+## U browseru se zvuk spremi tek kad se prvi put pusti, i tada igra zastane. Zato se svi spreme na pocetku, po jedan u frejmu.
+func _process(_delta: float) -> void:
+	AudioServer.register_stream_as_sample(_players[NAMES[_ready_count]].stream)
+	_ready_count += 1
+	set_process(_ready_count < NAMES.size())
 
 
 func play(sound: String, volume := 1.0) -> void:
