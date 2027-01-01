@@ -48,7 +48,7 @@ func _ready() -> void:
 	process_physics_priority = -10
 	Progress.reset()
 	Progress.finish_day(1, false) if "--replay" in OS.get_cmdline_user_args() else null
-	Progress.reach_checkpoint(_day, "--secret" in OS.get_cmdline_user_args()) if "--check" in OS.get_cmdline_user_args() else null
+	Progress.reach_checkpoint(_day, "--secret" in OS.get_cmdline_user_args(), "--boss" in OS.get_cmdline_user_args()) if "--check" in OS.get_cmdline_user_args() else null
 	(func() -> void:
 		get_tree().current_scene = null
 		reparent(get_tree().root)
@@ -81,7 +81,7 @@ func _place() -> void:
 		_plan = 0 if _from < 250 else 2
 		l._snap_camera()
 	elif Progress.checkpoint:
-		_plan = 0
+		_plan = 2 if Progress.secret else 0
 
 
 func _arrived(x: float) -> bool:

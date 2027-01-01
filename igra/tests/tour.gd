@@ -454,7 +454,7 @@ func _run5() -> void:
 	l = await level()
 	await wait(0.5)
 	await shot("68-od-checkpointa")
-	ok("vraca kod lampe, artefakt ostaje", [floorf(l.player.position.x / 32), l.has_artifact, (l.get("lost") as Node2D).visible], [184.0, true, false])
+	ok("vraca pred police koje padaju, artefakt ostaje", [floorf(l.player.position.x / 32), l.has_artifact, (l.get("lost") as Node2D).visible], [340.0, true, false])
 	put(l, 342.0, 9.0)
 	await wait(0.3)
 	var out: Alley = l.get("exit_door")
@@ -1197,7 +1197,7 @@ func _run12() -> void:
 	await until("Try again")
 	l = await _again()
 	p = l.player
-	ok("ko stoji, oluja ga stigne, a kravica ostaje", [Progress.checkpoint, l.has_artifact, p.position.x < 200 * 32], [8, true, true])
+	ok("ko stoji, oluja ga stigne, a vraca pred oluju sa kravicom", [Progress.checkpoint, l.has_artifact, floorf(p.position.x / 32)], [8, true, 276.0])
 	put(l, 278.4, -5.0)
 	await _till("oluja krece opet", 5.0, func() -> bool: return l.get("_scene") == "chase")
 	put(l, 359.6, -9.5)
@@ -1422,7 +1422,7 @@ func _run14() -> void:
 	p = l.player
 	petar = l.get("petar")
 	rolba = l.get("rolba")
-	ok("vraca pred bezanje", floorf(p.position.x / 32), 306.0)
+	ok("vraca pred bezanje", floorf(p.position.x / 32), 308.0)
 	put(l, 310.0, 9.0)
 	await wait(0.5)
 	put(l, 389.4, 9.0)
@@ -1575,7 +1575,7 @@ func _run15() -> void:
 	l = await _again()
 	p = l.player
 	c = l.get("carousel")
-	ok("vraca pred ringispil", floorf(p.position.x / 32), 299.0)
+	ok("vraca pred ringispil", floorf(p.position.x / 32), 301.0)
 	put(l, 302.6, 9.0)
 	await _till("pocinje opet", 8.0, func() -> bool: return c.state == "ride")
 	for left: int in [2, 1, 0]:
@@ -1817,7 +1817,7 @@ func _run17() -> void:
 	l = await _again()
 	p = l.player
 	b = l.get("boss")
-	ok("vraca pred portret sa prstenom", [floorf(p.position.x / 32), l.has_artifact, roundi(l.wash.amount * 100)], [108.0, true, 65])
+	ok("vraca pred portret sa prstenom", [floorf(p.position.x / 32), l.has_artifact, roundi(l.wash.amount * 100)], [112.0, true, 65])
 	put(l, 114.2, 9.0)
 	await _till("pocinje opet", 9.0, func() -> bool: return b.state == "rattle")
 	for left: int in [2, 1, 0]:
@@ -1929,9 +1929,9 @@ func _run18() -> void:
 		if i == 0:
 			await wait(0.3)
 			await shot("272-tacno")
-	await _till("torta", 5.0, func() -> bool: return l.has_artifact)
+	await _till("buket", 5.0, func() -> bool: return l.has_artifact)
 	await wait(0.9)
-	await shot("273-torta")
+	await shot("273-buket")
 	await _till("vraca se u hodnik", 10.0, func() -> bool: return p.position.x < 200.0 * 32 and p.control)
 	ok("vrata usmenog su zatvorena", l.get("oral_door").open, false)
 
@@ -2023,6 +2023,7 @@ func _run20() -> void:
 	await _till("izasli su", 16.0, func() -> bool: return p.position.x > 240.0 * 32 and not Wipe.busy)
 	await wait(1.5)
 	await shot("289-napolju")
+	ok("ko ima buket, nosi i kapicu", l.get("_dressed"), true)
 	await _till("svi su tu", 16.0, func() -> bool: return l._said.get("all", false))
 	await wait(0.4)
 	await shot("290-svi")

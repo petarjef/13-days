@@ -1,14 +1,15 @@
 extends Level
-## 13. dan: poslednji ispit. Hodnik fakulteta (trake koje crvena olovka precrtava, dezurne kamere, petice, grafikon),
-## posle njega checkpoint, usmeni ispit po izboru (carrot cake), skripte koje padaju i prave stepenice, pa sala 13 (tajni checkpoint) i robot.
-## Petar joj dobacuje olovku, a stiklira ona. Na kraju Profesor prvi put dobije desetku, sve boje se vrate i izadju napolje.
+## 13. dan: poslednji ispit, pa Jovana zavrsava faks. Hodnik fakulteta (trake koje crvena olovka precrtava, dezurne kamere, petice, grafikon),
+## posle njega checkpoint, usmeni ispit po izboru (buket za diplomu sa kapicom), skripte koje padaju i prave stepenice, pa sala 13 (tajni checkpoint) i robot.
+## Petar joj dobacuje olovku, a stiklira ona. Na kraju Profesor prvi put dobije desetku, sve boje se vrate, a on prizna da je i ona polozila.
+## Napolju svi bacaju kapice. Ko ima artefakt, kapicu nosi na glavi, a buket u ruci.
 
 ## Sve sto se u ovom danu kaze. Slobodno menjaj, \n je novi red.
 const SAY := {
-	"start": "One exam. No pencil.\nHow hard can it be?",
+	"start": "My last exam ever.\nPass this and I graduate.",
 	"student": "You again! Is it\nstill Monday?",
 	"monday": "Not for long.",
-	"professor": "THE FINAL EXAM BEGINS!\nI NEED EVERY COLOUR FOR IT!",
+	"professor": "YOUR LAST EXAM BEGINS!\nI NEED EVERY COLOUR FOR IT!",
 	"again": "We only just\nput them back!",
 	"pen": "He is grading\nthe floor?!",
 	"proctor": "EYES ON YOUR OWN PAPER!\nNOBODY MOVES!",
@@ -17,17 +18,17 @@ const SAY := {
 	"chart": "My semester as a chart.\nSleep is the short one.",
 	"check": "Made it. Now, where\nis that hall?",
 	"door": "Oral exam. Extra credit?\nI do like extra credit.",
-	"clerk": "Number 13! Three questions.\nNo books. Just your own days.",
-	"how": "Stand on the right answer\nand stay there, dear.",
+	"clerk": "Number 13! Your last one.\nNo books. Just your own days.",
+	"how": "Three questions. Stand on\nthe right answer, dear.",
 	"right1": "Correct!",
 	"right2": "Correct again!",
-	"right3": "Full marks!\nI baked something for that.",
+	"right3": "Full marks! I have something\nfor our graduate.",
 	"wrong": "Hm. That was\nsomebody else's day.",
 	"fell": "I was there!\nI should know this.",
-	"cake": "Carrot cake! Best grade\nI have ever had.",
+	"flowers": "Flowers and a cap! Now\nI really have to pass.",
 	"scripts": "HERE IS YOUR\nREADING LIST!",
 	"stairs": "Finally, those scripts\nare taking me somewhere.",
-	"hall": "Hall 13.\nDeep breath.",
+	"hall": "Hall 13. The last door.\nDeep breath.",
 	"boss": "NINE HUNDRED SCRIPTS!\nONE ROBOT! NO RETAKES!",
 	"without": "And me without\na pencil.",
 	"petar": "Jovana! You forgot\nsomething!",
@@ -43,9 +44,10 @@ const SAY := {
 	"never": "I TOOK EVERY EXAM THERE IS.\nNOBODY EVER GAVE ME A TEN.",
 	"book": "Not once? Give me\nthat book.",
 	"ten": "A TEN?\nFOR ME?",
+	"pass": "THEN YOU PASS TOO.\nCONGRATULATIONS, GRADUATE!",
 	"out": "NO MORE EXAMS! EVERYBODY\nOUT INTO THE SUN!",
 	"went": "So? How did it go?",
-	"gave": "I gave him a ten.",
+	"gave": "I gave him a ten.\nAnd I graduated!",
 	"ours": "And there is your dog.\nAnd your penguin.",
 	"all": "You all came!",
 	"plans": "So. Any plans\nfor day fourteen?",
@@ -79,6 +81,10 @@ var _scene := "play"
 var _clock := 0.0
 var _petar_at := Vector2.ZERO
 var _torso: Node
+var _dressed := false            # kapica na glavi i buket u ruci (samo ko ima artefakt)
+var _dress := Node2D.new()
+var _cap_pic: Texture2D = preload("res://assets/day13/cap.png")
+var _hand_pic: Texture2D = preload("res://assets/day13/bouquet_hand.png")
 
 
 func _init() -> void:
@@ -92,6 +98,9 @@ func _build() -> void:
 	floor_art = {"walk": [tex("ground"), tex("edge")], "grass": [load("res://assets/day04/grass.png"), load("res://assets/day04/grass_edge.png")]}
 	pit_art = tex("ground")
 	zone = HALL * T
+	_dress.z_index = player.z_index + 1
+	_dress.draw.connect(_draw_dress)
+	add_child(_dress)
 	wall(-1, 1)
 	wall(END, 1)
 	_corridor()
@@ -229,21 +238,21 @@ func _answered(right: bool, left: int) -> void:
 	player.control = false
 	player.stop()
 	Sound.play("full_marks")
-	var cake := Sprite2D.new()
-	cake.texture = tex("cake")
-	cake.position = Vector2(317.2 * T, BASE - 76)
-	cake.z_index = 22
-	add_child(cake)
-	fx.burst(cake.position, 24, Art.WARM, 130.0, 120.0, 3, 0.8)
+	var flowers := Sprite2D.new()
+	flowers.texture = tex("bouquet")
+	flowers.position = Vector2(317.2 * T, BASE - 80)
+	flowers.z_index = 22
+	add_child(flowers)
+	fx.burst(flowers.position, 24, Color("cdb6ea"), 130.0, 120.0, 3, 0.8)
 	_later(2.4, func() -> void:
-		take_artifact(cake.position)
+		take_artifact(flowers.position)
 		hud.toast("", 0.0)
-		cake.visible = false
-		var close := Reveal.new(tex("cake_big"), get_canvas_transform() * cake.position, 40.0)
+		flowers.visible = false
+		var close := Reveal.new(tex("bouquet_big"), get_canvas_transform() * flowers.position, 40.0)
 		add_child(close)
 		close.closed.connect(func() -> void:
 			hud.toast("Secret artifact found")
-			say(player, 84, SAY.cake, 2.2)
+			say(player, 84, SAY.flowers, 2.2)
 			_later(2.4, func() -> void:
 				_scene = "play"
 				oral_door.open = false
@@ -394,20 +403,25 @@ func _ten() -> void:
 			_later(i * 0.25, func() -> void:
 				for c: String in ["f2c744", "4f86d0", "d9534f", "8f6bb8", "57a663"]:
 					fx.burst(Vector2(randf_range(201.0, 220.0) * T, randf_range(40.0, 170.0)), 7, Color(c), 150.0, 120.0, 3, 1.2))
-	if _clock > 3.0 and _once("out"):
+	if _clock > 3.4 and _once("pass"):
+		say(prof, 104, SAY["pass"], 2.8)
+		Sound.play("full_marks")
+		_dressed = has_artifact
+		fx.burst(player.position + Vector2(0, -70), 26, Color("fbe3a0"), 130.0, 120.0, 3, 0.9)
+	if _clock > 6.4 and _once("out"):
 		Sound.play("school")
 		say(prof, 104, SAY.out, 2.8)
-	if _clock > 4.4 and _once("comes"):
+	if _clock > 7.6 and _once("comes"):
 		petar.position = Vector2(200.4 * T, BASE)
 		petar.goal = player.position.x - 46.0
-	if _clock > 6.6 and _once("went"):
+	if _clock > 9.6 and _once("went"):
 		player.facing = -1
 		petar.goal = INF
 		petar.flip = false
 		say(petar, 84, SAY.went, 1.8)
-	if _clock > 8.6 and _once("gave"):
+	if _clock > 11.4 and _once("gave"):
 		say(player, 84, SAY.gave, 2.0)
-	if _clock > 11.0 and _once("leave"):
+	if _clock > 14.0 and _once("leave"):
 		_scene = "wait"
 		_travel(246.0, SPRING * T, 9.0, func() -> void:
 			player.control = false
@@ -444,6 +458,37 @@ func _spring() -> void:
 	_friend("day02/clerk", 48, 279.2, [1, 2], 4.0)
 
 
+## Kapica prati glavu, a buket ruku, u svakom koraku hoda.
+func _draw_dress() -> void:
+	if not _dressed or player.dead:
+		return
+	var s := player._sprite
+	var top: int = [4, 4, 3, 4, 3, 4, 5, 4, 4, 4, 3, 3][s.frame]           # gde u tom kadru pocinje kosa
+	var side := 0 if player.front else -1 if s.flip_h else 1
+	var at := player.position.round() + Vector2(side, top - 71)
+	_dress.draw_texture(_cap_pic, at + Vector2(-15, -7))
+	_dress.draw_texture(_hand_pic, player.position.round() + Vector2(-9 + (side * 11 if side else 12), -43))
+
+
+## Kapice polete uvis i padnu nazad.
+func _throw_caps() -> void:
+	for i in 11:
+		var c := Sprite2D.new()
+		c.texture = _cap_pic
+		c.z_index = 25
+		c.position = Vector2((254.6 + i * 2.5) * T, BASE - 62)
+		c.visible = false
+		add_child(c)
+		var high := randf_range(92.0, 150.0)
+		var t := create_tween()
+		t.tween_interval(randf() * 0.35)
+		t.tween_callback(c.show)
+		t.tween_property(c, "position:y", c.position.y - high, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.parallel().tween_property(c, "rotation_degrees", [-90.0, 90.0, 180.0][i % 3], 0.55)
+		t.tween_property(c, "position:y", BASE - 6.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(c, "rotation_degrees", [-180.0, 180.0, 360.0][i % 3], 0.8)
+
+
 func _friend(pic: String, w: int, x: float, list: Array, fps: float) -> void:
 	add_thing(Figure.new(load("res://assets/%s.png" % pic), w, Vector2(x * T, BASE), list, fps, 20))
 
@@ -461,6 +506,7 @@ func _walk() -> void:
 	if player.position.x > 258.6 * T and _once("all"):
 		Sound.play("cheer")
 		say(player, 84, SAY.all, 2.0)
+		_throw_caps()
 	if player.position.x > 270.4 * T and _once("stops"):
 		player.auto_dir = 0.0
 		player.stop()
@@ -495,6 +541,7 @@ func _walk() -> void:
 
 func _story(delta: float) -> void:
 	_clock += delta
+	_dress.queue_redraw()
 	sky.outside = zone.x == SPRING.x * T
 	var x := player.position.x / T
 	match _scene:

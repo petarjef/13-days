@@ -81,9 +81,10 @@ func _build() -> void:
 	_amphitheatre()
 	_office()
 	if Progress.checkpoint == DayCard.day:
-		zone = FLOOR_2 * T
-		player.position = Vector2(CHECK * T + 30, BASE)
-		wash.amount = 0.35
+		var far := Progress.secret                  # tajni: na vratima amfiteatra
+		zone = (AMPH if far else FLOOR_2) * T
+		player.position = Vector2((AMPH.x + 1.8) * T if far else CHECK * T + 30, BASE)
+		wash.amount = 0.5 if far else 0.35
 		for k: String in ["inside", "professor", "planes", "copy", "coffee"]:
 			_said[k] = true
 	else:
@@ -492,6 +493,7 @@ func _send_paper(y: float) -> void:
 
 func _in_the_amph(_x: float) -> void:
 	if _once("amph"):
+		secret_checkpoint()
 		_clock = 0.0
 		storm.on = true
 		_later(0.7, func() -> void: say(player, 84, SAY.amph, 2.4))

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dtl1w8br64nso"
-path="res://.godot/imported/cake.png-dfe0e43c0748a95222355e76a6b1f94a.ctex"
+uid="uid://cmoiq6jg7l50a"
+path="res://.godot/imported/bouquet_hand.png-23c3c8bc9291275b60fc4c7def54c18f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/day13/cake.png"
-dest_files=["res://.godot/imported/cake.png-dfe0e43c0748a95222355e76a6b1f94a.ctex"]
+source_file="res://assets/day13/bouquet_hand.png"
+dest_files=["res://.godot/imported/bouquet_hand.png-23c3c8bc9291275b60fc4c7def54c18f.ctex"]
 
 [params]
 

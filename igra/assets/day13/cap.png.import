@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6wugyb7ljaax"
-path="res://.godot/imported/cake_big.png-0cae88c6703cd472aa10f5528bf5deb6.ctex"
+uid="uid://bg4dirmwprx2v"
+path="res://.godot/imported/cap.png-075035290882c61a0cdee08669860888.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/day13/cake_big.png"
-dest_files=["res://.godot/imported/cake_big.png-0cae88c6703cd472aa10f5528bf5deb6.ctex"]
+source_file="res://assets/day13/cap.png"
+dest_files=["res://.godot/imported/cap.png-075035290882c61a0cdee08669860888.ctex"]
 
 [params]
 

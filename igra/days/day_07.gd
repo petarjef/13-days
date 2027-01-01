@@ -112,7 +112,7 @@ func _build() -> void:
 		intro_seen = true
 
 
-## Tajni checkpoint: projektor vec radi i Petar je kod njega. Ko izgubi na senkama ili kod bosa, krece odavde.
+## Tajni checkpoint: projektor vec radi i Petar je kod njega. Ko izgubi na senkama krece odavde, a ko izgubi kod bosa, pravo pred njim.
 func _from_the_shadows() -> void:
 	player.position = Vector2(144.6 * T, BASE)
 	zone = HALL * T
@@ -124,6 +124,12 @@ func _from_the_shadows() -> void:
 	_scene = "film"
 	for k: String in ["popcorn", "shadows"]:        # popcorn: Petar i dalje nosi kokice
 		_said[k] = true
+	if Progress.at_boss:
+		player.position.x = (ARENA.x + 1.6) * T
+		zone = ARENA * T
+		wash.amount = 0.62
+		for k: String in ["bird", "jaw", "dog", "half"]:
+			_said[k] = true
 
 
 # ---------------------------------------------------------------- slaganje: kafic
@@ -651,6 +657,7 @@ func _in_film(x: float) -> void:
 	if x > 184.0 and _once("half"):
 		wash.spread(0.62, player.position + Vector2(0, -36))
 	if x > ARENA.x + 1.4 and row_is(9.0):
+		secret_checkpoint(true)
 		_scene = "boss"
 		_clock = 0.0
 		zone = ARENA * T

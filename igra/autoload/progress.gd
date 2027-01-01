@@ -12,6 +12,8 @@ var artifacts: Array[int] = []
 var checkpoint := 0
 ## U tom danu je dostignut i tajni checkpoint, dalje od obicnog. Igracu se to nigde ne kaze.
 var secret := false
+## Tajni checkpoint je bas pred bosom. Treba samo danu koji ima dva tajna (7. dan: senke, pa bos).
+var at_boss := false
 ## Dan u kome je artefakt vec uzet, a dan jos nije zavrsen (0 = nijedan). Ne gubi se posle game overa.
 var found := 0
 ## Sta je meni vec prikazao. Razlika do pravog stanja se u meniju pokaze kao novi blok ili lampion.
@@ -52,9 +54,10 @@ func mark_seen() -> void:
 	seen_artifacts = artifacts.duplicate()
 
 
-func reach_checkpoint(day: int, is_secret := false) -> void:
+func reach_checkpoint(day: int, is_secret := false, is_boss := false) -> void:
 	checkpoint = day
 	secret = is_secret
+	at_boss = is_secret and is_boss
 	save_file()
 
 
@@ -65,10 +68,15 @@ func take_artifact(day: int) -> void:
 
 func clear_checkpoint() -> void:
 	if checkpoint or found:
-		checkpoint = 0
-		secret = false
-		found = 0
+		_forget_checkpoint()
 		save_file()
+
+
+func _forget_checkpoint() -> void:
+	checkpoint = 0
+	secret = false
+	at_boss = false
+	found = 0
 
 
 ## Dan na koji vodi Continue.
@@ -90,9 +98,7 @@ func finish_day(day: int, found_artifact: bool) -> void:
 	if (found_artifact or found == day) and is_done(day) and day not in artifacts:
 		artifacts.append(day)
 		artifacts.sort()
-	checkpoint = 0
-	secret = false
-	found = 0
+	_forget_checkpoint()
 	save_file()
 	changed.emit()
 
@@ -102,9 +108,7 @@ func finish_day(day: int, found_artifact: bool) -> void:
 func unlock(days: int) -> void:
 	days_done = clampi(days, 1, DAYS)
 	artifacts.assign(range(1, days_done + 1))
-	checkpoint = 0
-	secret = false
-	found = 0
+	_forget_checkpoint()
 	mark_seen()
 	save_file()
 	changed.emit()
@@ -113,9 +117,7 @@ func unlock(days: int) -> void:
 func reset() -> void:
 	days_done = 0
 	artifacts.clear()
-	checkpoint = 0
-	secret = false
-	found = 0
+	_forget_checkpoint()
 	mark_seen()
 	if FileAccess.file_exists(path + ".bak"):
 		DirAccess.remove_absolute(path + ".bak")
@@ -129,7 +131,7 @@ func save_file(keep_backup := true) -> void:
 	if f == null:
 		push_warning("Progres nije sacuvan: %s" % error_string(FileAccess.get_open_error()))
 		return
-	f.store_string(JSON.stringify({"version": 1, "days_done": days_done, "artifacts": artifacts, "checkpoint": checkpoint, "secret": secret, "found": found}))
+	f.store_string(JSON.stringify({"version": 1, "days_done": days_done, "artifacts": artifacts, "checkpoint": checkpoint, "secret": secret, "at_boss": at_boss, "found": found}))
 	f.close()
 	if keep_backup and not _read(path).is_empty():
 		DirAccess.copy_absolute(path, path + ".bak")
@@ -153,6 +155,8 @@ func load_file() -> void:
 	checkpoint = clampi(int(c), 0, current_day()) if c is float else 0
 	var s: Variant = d.get("secret", false)
 	secret = checkpoint > 0 and s is bool and s
+	var b: Variant = d.get("at_boss", false)
+	at_boss = secret and b is bool and b
 	var t: Variant = d.get("found", 0)
 	found = clampi(int(t), 0, current_day()) if t is float else 0
 	mark_seen()

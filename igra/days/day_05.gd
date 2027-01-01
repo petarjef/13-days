@@ -71,8 +71,10 @@ func _build() -> void:
 	_arena()
 	_exit()
 	if Progress.checkpoint == DayCard.day:
-		player.position = Vector2((CHECK + 3.2) * T, BASE)
-		wash.amount = 0.35
+		var far := Progress.secret                  # tajni: pred velikim manekenom
+		player.position = Vector2((ARENA.x + 0.6 if far else CHECK + 3.2) * T, BASE)
+		wash.amount = 0.65 if far else 0.35
+		_said["half"] = far
 		alive = true
 		for k: String in ["professor", "moved", "rule", "stairs", "lift", "sky", "check"]:
 			_said[k] = true
@@ -485,6 +487,7 @@ func _buy() -> void:
 # ---------------------------------------------------------------- bos
 
 func _start_boss() -> void:
+	secret_checkpoint()
 	_scene = "boss"
 	_clock = 0.0
 	zone = ARENA * T

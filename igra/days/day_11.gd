@@ -74,7 +74,7 @@ func _build() -> void:
 	_lights()
 	if Progress.checkpoint == DayCard.day:
 		var far := Progress.secret                  # pred ringispilom
-		player.position = Vector2((299.0 if far else CHECK) * T, (9.0 if far else DECK) * T)
+		player.position = Vector2((ARENA.x + 0.6 if far else CHECK) * T, (9.0 if far else DECK) * T)
 		wash.amount = 0.65 if far else 0.4
 		for k: String in ["start", "jack", "cars", "professor", "mine", "wheel", "check"]:
 			_said[k] = true

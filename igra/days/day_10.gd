@@ -111,7 +111,7 @@ func _build() -> void:
 	_lake()
 	if Progress.checkpoint == DayCard.day:
 		var far := Progress.secret                  # drugi, tajni: pred bezanje od rolbe
-		player.position = Vector2((CHASE - 3.0 if far else CHECK + 1.0) * T, 9 * T)
+		player.position = Vector2((CHASE - 1.0 if far else CHECK + 1.0) * T, 9 * T)
 		wash.amount = 0.65 if far else 0.4
 		for k: String in ["ice", "go", "pile", "penguin", "thin", "professor", "salted", "ramp", "check"]:
 			_said[k] = true

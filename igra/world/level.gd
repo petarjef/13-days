@@ -229,9 +229,10 @@ func checkpoint(at: Vector2) -> void:
 
 
 ## Checkpoint za koji igrac ne zna: nema zvuka, iskri ni natpisa. Vidi se tek kad izgubi.
-func secret_checkpoint() -> void:
-	if not (Progress.checkpoint == DayCard.day and Progress.secret):
-		Progress.reach_checkpoint(DayCard.day, true)
+## Svaki dan ga upise cim bos progovori ili krene bezanje, a _build() je onda stavi na korak od tog mesta.
+func secret_checkpoint(at_boss := false) -> void:
+	if not (Progress.checkpoint == DayCard.day and Progress.secret and (Progress.at_boss or not at_boss)):
+		Progress.reach_checkpoint(DayCard.day, true, at_boss)
 
 
 func take_artifact(at: Vector2) -> void:

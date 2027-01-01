@@ -88,8 +88,9 @@ func _build() -> void:
 	_shore()
 	_lake()
 	if Progress.checkpoint == DayCard.day:
-		player.position = Vector2((CHECK + 3.0) * T, BASE)
-		wash.amount = 0.35
+		var far := Progress.secret                  # tajni: na molu, pred voznju kroz jato
+		player.position = Vector2((PIER - 3.6 if far else CHECK + 3.0) * T, BASE)
+		wash.amount = 0.65 if far else 0.35
 		for k: String in ["professor", "twice", "goose", "swings", "tree", "wall", "check"]:
 			_said[k] = true
 	else:
@@ -499,6 +500,7 @@ func _open_box() -> void:
 
 func _on_the_lake(x: float) -> void:
 	if x > PIER - 3.0 and x < PIER + 5.0 and _once("ride"):
+		secret_checkpoint()
 		say(boat.anchor, 84, SAY.ride, 1.9)
 		_later(2.0, func() -> void:
 			if not boat.on:

@@ -87,10 +87,14 @@ func _build() -> void:
 	_square()
 	_wires.queue_redraw()
 	if Progress.checkpoint == DayCard.day:
-		player.position = Vector2((CHECK + 1.5) * T, 9 * T)
-		wash.amount = 0.4
+		var far := Progress.secret                  # tajni: pred Profesorom pod kisobranom
+		player.position = Vector2((ARENA.x + 1.6 if far else CHECK + 1.5) * T, 9 * T)
+		wash.amount = 0.65 if far else 0.4
 		for k: String in ["hook", "first", "professor", "after", "wave", "lid", "check"]:
 			_said[k] = true
+		if far:
+			for k: String in ["lady", "lady_wait", "colour", "brolly", "boat"]:
+				_said[k] = true
 	else:
 		player.position = Vector2(4.5 * T, 9 * T)
 		_said["start"] = intro_seen
@@ -403,6 +407,7 @@ func _knit() -> void:
 
 
 func _boss() -> void:
+	secret_checkpoint()
 	_scene = "ready"
 	_clock = 0.0
 	zone = ARENA * T

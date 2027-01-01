@@ -71,11 +71,12 @@ func _build() -> void:
 		if absf(big_clock.position.x - player.position.x) < 330.0:
 			shake(1.5, 0.12))
 	if Progress.checkpoint == DayCard.day:
-		zone = GALLERY * T
-		player.position = Vector2((CHECK + 4.2) * T, BASE)
-		wash.amount = 0.35
+		var far := Progress.secret                  # tajni: pred policama koje padaju
+		zone = (RUN if far else GALLERY) * T
+		player.position = Vector2((RUN.x + 8.0 if far else CHECK + 4.2) * T, BASE)
+		wash.amount = 0.65 if far else 0.35
 		seat.frame = 1
-		clock.on = true
+		clock.on = not far
 		for k: String in ["professor", "listen", "alarm", "falling", "shelves", "tower", "coffee"]:
 			_said[k] = true
 	else:
@@ -538,6 +539,7 @@ func _put_back() -> void:
 ## Poslednja sala: sat udari poslednji put, prva polica se zaljulja, a ona mora da trci.
 func _in_the_hall(x: float) -> void:
 	if x > RUN.x + 9.0 and _once("run"):
+		secret_checkpoint()
 		Sound.play("bell")
 		shake(3.0, 0.5)
 		chain.start()

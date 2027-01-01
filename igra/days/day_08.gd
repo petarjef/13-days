@@ -79,11 +79,16 @@ func _build() -> void:
 	_chase_part()
 	_street()
 	if Progress.checkpoint == DayCard.day:
-		player.position = Vector2((CHECK + 1.6) * T, 2 * T)
-		wash.amount = 0.4
+		var far := Progress.secret                  # tajni: pred beg od oluje
+		player.position = Vector2(276.6 * T, -5 * T) if far else Vector2((CHECK + 1.6) * T, 2 * T)
+		wash.amount = 0.65 if far else 0.4
+		sky.storm = 0.15 if far else 0.0
 		_floated = 9.0
 		for k: String in ["soft", "professor", "far", "float", "up", "check"]:
 			_said[k] = true
+		if far:
+			for k: String in ["cow", "bolt", "head", "half"]:
+				_said[k] = true
 	else:
 		player.position = Vector2(4.6 * T, 9 * T)
 		_said["start"] = intro_seen
@@ -376,6 +381,7 @@ func _second_half(x: float) -> void:
 
 
 func _start_chase() -> void:
+	secret_checkpoint()
 	_scene = "wait"
 	player.control = false
 	player.stop()

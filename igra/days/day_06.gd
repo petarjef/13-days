@@ -88,8 +88,10 @@ func _build() -> void:
 	_lights_part()
 	_arena()
 	if Progress.checkpoint == DayCard.day:
-		player.position = Vector2((CHECK + 2.0) * T, 8 * T)
-		wash.amount = 0.4
+		var far := Progress.secret                  # tajni: pred sovom
+		player.position = Vector2((ARENA.x + 0.6 if far else CHECK + 2.0) * T, 8 * T)
+		wash.amount = 0.65 if far else 0.4
+		_said["half"] = far
 		_night.stars = 0.25
 		has_specs = true
 		_used = 9
@@ -487,6 +489,7 @@ func _drop_bag(delta: float) -> void:
 # ---------------------------------------------------------------- sova
 
 func _start_boss() -> void:
+	secret_checkpoint()
 	_scene = "boss"
 	_clock = 0.0
 	zone = ARENA * T

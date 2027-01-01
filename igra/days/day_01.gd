@@ -60,13 +60,17 @@ func _build() -> void:
 	_court()
 	zone = Vector2(0, 249 * T)
 	if Progress.checkpoint == DayCard.day:
-		player.position = Vector2(CHECK * T + 40, BASE)
-		_color = 0.35
+		var far := Progress.secret                  # tajni: pred autobusom
+		player.position = Vector2((ARENA.x + 3.6) * T if far else CHECK * T + 40, BASE)
+		_color = 0.76 if far else 0.35
 		wash.amount = _color
 		_scene = "play"
 		player.control = true
 		bus.position.x = -2000
 		_said["walk"] = true
+		if far:
+			zone = Vector2(250 * T, END * T)
+			_said["dog"] = true
 	else:
 		player.position = Vector2(12.2 * T, BASE)
 		_start_intro()
@@ -469,6 +473,7 @@ func _roll_tyres(x: float, delta: float) -> void:
 # ---------------------------------------------------------------- bos i kraj
 
 func _start_boss() -> void:
+	secret_checkpoint()
 	_scene = "boss"
 	zone = ARENA * T
 	_gate_left = wall(ARENA.x - 1)

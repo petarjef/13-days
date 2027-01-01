@@ -89,7 +89,7 @@ func _build() -> void:
 	_oil()
 	if Progress.checkpoint == DayCard.day:
 		var far := Progress.secret                  # pred Profesorovim portretom
-		player.position = Vector2((108.6 if far else 43.4) * T, 9 * T)
+		player.position = Vector2((ARENA.x + 0.6 if far else 43.4) * T, 9 * T)
 		_mark("sketch", true)
 		for k: String in ["start", "exhibits", "frame", "sketch", "eraser", "one"]:
 			_said[k] = true
