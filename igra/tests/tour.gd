@@ -1196,6 +1196,121 @@ func _run12() -> void:
 #endregion
 
 
+#region dan9
+## Trinaesti deo: 9. dan, poplavljena ulica. Kuka i sal, talas, vunena nit, brod, Profesor pod kisobranom i mraz.
+func _run13() -> void:
+	var l := await _open(9, "170")
+	var p := l.player
+	await shot("171-kisa")
+	var hooks: Array = l.get("hooks")
+	await _grab(l, hooks[0])
+	ok("sal se zakacio", p.rope, hooks[0])
+	await wait(0.3)
+	await shot("172-ljulja-se")
+	Input.action_press("jump")
+	var up := [0.0]
+	await _till("skok je pusta", 1.0, func() -> bool:
+		up[0] = p.velocity.y
+		return p.rope == null)
+	Input.action_release("jump")
+	ok("skok je pusta uvis", up[0] < 0.0, true)
+	put(l, 58.0, 9.0)
+	await wait(2.0)
+	await shot("173-profesor")
+	await _till("profesor spere boje", 8.0, func() -> bool: return p.control and l.wash.amount == 0.0)
+	put(l, 72.0, 9.0)
+	var surge: Surge
+	for t in l.things:
+		if t is Surge:
+			surge = t
+	await _till("kombi naidje", 6.0, func() -> bool: return surge.running() and surge._x < p.position.x + 200.0)
+	await shot("174-talas")
+	l = await _again()
+	p = l.player
+	ok("talas kosta zivot, bez checkpointa ide ispocetka", [Progress.checkpoint, p.position.x < 10 * 32], [0, true])
+	l._said["professor"] = true
+	put(l, 105.5, 4.0)
+	await shot("175-sahtovi")
+	put(l, 138.0, 9.0)
+	await wait(0.8)
+	ok("checkpoint na stajalistu", Progress.checkpoint, 9)
+	put(l, 143.0, 9.0)
+	await wait(0.9)
+	await shot("176-baka")
+	l.lose()
+	l = await _again()
+	p = l.player
+	ok("vraca na stajaliste", floorf(p.position.x / 32), 138.0)
+	var yarn: Yarn = l.get("yarn")
+	for i in 3:
+		await _grab(l, yarn.hooks[i])
+	ok("tri kuke na niti", yarn.got, 3)
+	await shot("177-nit")
+	p.leave_rope(Vector2.ZERO)
+	put(l, 172.0, 9.0)
+	await wait(0.4)
+	ok("na zemlji nit pukne", [yarn.got, yarn.done], [0, false])
+	for i in 6:
+		await _grab(l, yarn.hooks[i])
+	ok("cela nit", yarn.done, true)
+	p.leave_rope(Vector2.ZERO)
+	put(l, 193.4, 9.0)
+	await _till("baka uplete sal", 10.0, func() -> bool: return l.has_artifact)
+	await wait(0.9)
+	await shot("178-sal")
+	await tap(KEY_W)
+	await wait(0.6)
+	ok("taster sklanja sliku", p.control, true)
+	put(l, 208.0, 9.0)
+	await wait(0.5)
+	await shot("179-kisobran")
+	for t in l.things:
+		if t is Brolly:
+			t.gone = true
+	put(l, 271.6, 8.7)
+	await wait(1.6)
+	await shot("180-brod")
+	ok("brod je vozi", [(l.get("boat") as PaperBoat).riding, p.position.x > 273.0 * 32], [true, true])
+	put(l, 309.4, 9.0)
+	await wait(1.4)
+	await shot("181-bos")
+	await _till("bos krece", 6.0, func() -> bool: return l.get("_scene") == "boss")
+	var prof: RainProf = l.get("prof")
+	for i in 3:
+		await _till("kisobran je mekan", 9.0, func() -> bool:
+			p.position = Vector2(307.4 * 32, 60)         # sklonjena od kapi i talasa
+			p.velocity = Vector2.ZERO
+			return prof.soft())
+		if i == 1:
+			await shot("182-udaren")
+		_drop(p, prof.position.x, prof.position.y)
+		await wait(0.12)
+		ok("udarac %d" % (i + 1), prof.hp, 2 - i)
+	await wait(1.0)
+	await shot("183-izvrnut")
+	await _till("mraz", 9.0, func() -> bool: return l._said.get("last", false))
+	await wait(0.6)
+	await shot("184-mraz")
+	ok("boje su se vratile i kise nema", [l.wash.amount, (l.get("rain") as Rain).amount], [1.0, 0.0])
+	await _ended(9)
+
+
+## Dovede je ispod kuke i pritisne skok.
+func _grab(l: Level, h: Hook) -> void:
+	var p := l.player
+	if p.rope:
+		p.leave_rope(Vector2.ZERO)
+	p.control = true
+	h._cool = 0.0
+	put(l, h.position.x / 32 - 1.0, (h.position.y + 140.0) / 32)
+	Input.action_release("jump")
+	await get_tree().physics_frame
+	Input.action_press("jump")
+	await _till("kuka", 1.0, func() -> bool: return p.rope == h)
+	Input.action_release("jump")
+#endregion
+
+
 ## Skoci u mestu, po zelji jos jednom na vrhu, i vrati koliko je visoko stigla.
 func _leap(p: Jovana, twice: bool) -> float:
 	var floor_y := p.position.y

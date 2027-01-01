@@ -54,6 +54,9 @@ var gliding := false
 ## Lebdi sama, bez igraca (kraj dana).
 var auto_glide := false
 var _cape: Sprite2D
+## Sal (9. dan): u vazduhu skok blizu kuke znaci uhvati se. rope je kuka na kojoj visi.
+var scarf := false
+var rope: Hook
 var _wind := 0.0
 var _run := 0.0                 # sopstvena brzina, bez vozila
 var _tick := 0
@@ -110,6 +113,11 @@ func tick(delta: float) -> void:
 			_sprite.flip_h = facing < 0
 			_sprite.frame = F.JUMP
 			return
+	if rope:
+		rope.swing(self, delta)
+		_sprite.flip_h = facing < 0
+		_sprite.frame = F.JUMP
+		return
 	var dir := signf(roundf(Input.get_axis("move_left", "move_right"))) if control else auto_dir
 	var held := control and Input.is_action_pressed("jump")
 	var floor_now := is_on_floor()
@@ -234,6 +242,21 @@ func wear_cape(sheet: Texture2D, fly: Texture2D) -> void:
 	move_child(_cape, 0)
 
 
+## Trazi kuku: malopre je u vazduhu pritisnula skok, ili ga drzi dok pada.
+func asked() -> bool:
+	return not is_on_floor() and (_tick - _press <= 9 or velocity.y > 90.0 and Input.is_action_pressed("jump"))
+
+
+## Pustila se sa kuke: v je brzina u tom trenutku.
+func leave_rope(v: Vector2) -> void:
+	rope = null
+	_press = NEVER
+	_flung = true
+	velocity = Vector2(v.x, v.y)
+	_run = clampf(v.x, -RUN, RUN)
+	carry = v.x - _run
+
+
 ## Sajla je pustila na kraju: zadrzi brzinu.
 func drop(speed: float) -> void:
 	velocity.y = 0.0
@@ -243,6 +266,7 @@ func drop(speed: float) -> void:
 
 func die() -> void:
 	hang = null
+	rope = null
 	gliding = false
 	if _cape:
 		_cape.visible = false
