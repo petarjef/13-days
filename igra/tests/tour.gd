@@ -176,7 +176,7 @@ func _run2() -> void:
 	await shot("13-kovceg-se-otvara")
 	await wait(1.6)
 	await shot("14-kovceg-otvoren")
-	ok("Read letter je izabran", label(), "Read letter")
+	ok("Read letter je izabran", label(), "Read letters")
 	await tap(KEY_ENTER)
 	await wait(0.5)
 	await shot("15-pismo")
@@ -186,12 +186,12 @@ func _run2() -> void:
 	await shot("16-pismo-dole")
 	ok("Back na pismu", label(), "Back")
 	await tap(KEY_ESCAPE)
-	ok("nazad na Read letter", label(), "Read letter")
+	ok("nazad na Read letter", label(), "Read letters")
 	(load("res://screens/main.gd") as GDScript).set("booted", false)
 	get_tree().change_scene_to_file("res://screens/main.tscn")
 	await wait(6.2)
 	await shot("17-ponovo-pokrenuta")
-	ok("i posle novog pokretanja", label(), "Read letter")
+	ok("i posle novog pokretanja", label(), "Read letters")
 
 
 ## Treci deo: pravi 1. dan. Pauza, game over, checkpoint i kraj.
@@ -1033,7 +1033,7 @@ func _run11() -> void:
 	await click("13")
 	await wait(2.0)
 	await shot("142-otkljucano")
-	ok("sve je otkljucano", [Progress.letter_unlocked(), label()], [true, "Read letter"])
+	ok("sve je otkljucano", [Progress.letter_unlocked(), label()], [true, "Read letters"])
 	await tap(KEY_ENTER)
 	await wait(1.0)
 	await shot("143-pismo")
@@ -1041,6 +1041,8 @@ func _run11() -> void:
 	ok("pismo se otvara", letter != null, true)
 	if letter and letter._volume:                # bez pesme (cist repo) nema ni jacine
 		await _letter_volume(letter)
+	if letter and letter._other:
+		await _second_letter(letter)
 	await tap(KEY_ESCAPE)
 	await wait(0.4)
 	await _moon()
@@ -1050,7 +1052,7 @@ func _run11() -> void:
 	ok("nudi dokle se stiglo", label(), "13")
 	await click("Back")
 	await wait(0.4)
-	ok("Back ne menja nista", [get_tree().current_scene.get("screen"), Progress.days_done, label()], [null, 13, "Read letter"])
+	ok("Back ne menja nista", [get_tree().current_scene.get("screen"), Progress.days_done, label()], [null, 13, "Read letters"])
 	await _moon()
 	for k: Key in [KEY_1, KEY_2, KEY_3, KEY_4]:
 		await tap(k)
@@ -1063,6 +1065,29 @@ func _run11() -> void:
 	await wait(2.0)
 	await shot("144-do-sestog")
 	ok("otkljucano je samo prvih 6", [Progress.days_done, Progress.artifacts.size(), label()], [6, 6, "Continue"])
+
+
+## Dugme vodi na drugo pismo i nazad: menjaju se tekst i pesma, a krece se od pocetka.
+func _second_letter(letter: LetterScreen) -> void:
+	var first := letter._lines
+	letter._move(30.0)
+	await click("Letter 2")
+	await wait(0.5)
+	ok("drugo pismo", [letter._which, letter._other.label, letter._lines != first, letter._scroll, letter._player.playing], [1, "Letter 1", true, 0.0, true])
+	ok("svoja pesma", letter._player.stream.resource_path, LetterScreen.LETTERS[1].song)
+	await shot("143e-drugo-pismo")
+	letter._player.seek(letter._times[40] + 0.05)
+	await wait(0.1)
+	ok("istice rec koja se peva", [letter._lit, letter._word >= 40], [true, true])
+	await wait(1.5)
+	await shot("143f-drugo-pismo-peva")
+	await click("Letter 1")
+	await wait(0.3)
+	ok("nazad na prvo", [letter._which, letter._other.label, letter._lines == first, letter._player.playing], [0, "Letter 2", true, true])
+	letter._first.focus_quietly()
+	letter._player.seek(letter._player.stream.get_length() - 0.2)
+	await wait(1.0)
+	ok("posle prve pesme je izabrano drugo pismo", label(), "Letter 2")
 
 
 ## Jacina pesme: strelice, klik na crticu, prevlacenje i zvucnik. Nista od toga ne pomera tekst.

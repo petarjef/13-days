@@ -50,6 +50,7 @@ var posts := 1.0
 ## 0 = kovceg je zatvoren, 1 = otvoren i pismo lebdi iznad njega.
 var opened := 0.0
 
+var _letters := LetterScreen.count()
 var _time := 0.0
 var _age: Array[float] = []     # koliko dugo stoji svaki blok, za padanje na mesto
 var _bits: Array[Dictionary] = []
@@ -228,11 +229,16 @@ func _draw_chest() -> void:
 	var x := CHEST_AT.x
 	var t := CHEST_AT.y + 1                         # vrh kovcega; pismo se dize iz njega
 	var rise := minf(opened, 1.0)
-	var y := lerpf(t - 1, t - 24, rise) + (roundf(sin(_time * 1.6) * 1.2) if rise >= 1.0 else 0.0)
-	draw_texture(LETTER_GLOW, Vector2(x - 4, roundf(y) - 7), Color(1, 1, 1, rise))
+	var at: Array[Vector2] = []                    # drugo pismo lebdi iza prvog, malo vise i desno
+	for i in range(_letters - 1, -1, -1):
+		var up := roundf(sin(_time * 1.6 - i * 1.1) * 1.2) if rise >= 1.0 else 0.0
+		at.append(Vector2(x + (3 if _letters == 1 else i * 8), roundf(lerpf(t - 1, t - 24 - i * 9, rise) + up)))
+	for p in at:
+		draw_texture(LETTER_GLOW, p - Vector2(7, 7), Color(1, 1, 1, rise))
 	draw_texture(BEAM, Vector2(x + 2, t - 6), Color(1, 1, 1, rise))
 	draw_texture(CHEST_LID, Vector2(x, t - 4))
-	draw_texture(LETTER, Vector2(x + 3, roundf(y)))
+	for p in at:
+		draw_texture(LETTER, p)
 	draw_texture(CHEST_FRONT, Vector2(x, t + 9))
 	if rise < 1.0:
 		return

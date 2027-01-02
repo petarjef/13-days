@@ -1,13 +1,14 @@
 class_name LetterScreen
 extends MenuScreen
-## Tajno pismo iz kovcega. Tekst je u letter.txt i tamo se menja; prazan red pocinje novi pasus.
+## Tajna pisma iz kovcega. Tekst je u letter.txt i letter_2.txt i tamo se menja; prazan red pocinje novi pasus.
 
 const SHEET := preload("res://assets/ui/paper.png")
-const FILE := "res://letter.txt"
-## Pesma uz pismo. Nije u repou (kao ni pravo pismo); bez nje se pismo otvara u tisini.
-const SONG := "res://assets/music/the_last_slice.ogg"
-## Kad se koja rec peva: "sekunde<TAB>rec" po redu. Reci iz pisma posle pesme ostaju obicne.
-const TIMES := "res://assets/music/the_last_slice.times.txt"
+## Svako pismo ima svoju pesmu. Ni pisma ni pesme nisu u repou; bez pesme se pismo otvara u tisini, a drugo bez teksta ne postoji.
+## times je kad se koja rec peva: "sekunde<TAB>rec" po redu. Reci iz pisma posle pesme ostaju obicne.
+const LETTERS: Array[Dictionary] = [
+	{"text": "res://letter.txt", "song": "res://assets/music/the_last_slice.ogg", "times": "res://assets/music/the_last_slice.times.txt"},
+	{"text": "res://letter_2.txt", "song": "res://assets/music/yes_yes_i_love_you.ogg", "times": "res://assets/music/yes_yes_i_love_you.times.txt"},
+]
 const HOLD := 1.6                   # koliko najduze rec ostaje oznacena kad posle nje ide pauza
 const FOLLOW_PAUSE := 4.0           # posle rucnog skrolovanja tekst neko vreme ne bezi sam
 const LINE := 12
@@ -15,6 +16,8 @@ const MARGIN := 14
 ## Znakovi koje pametne tastature same ubace, a u nasem fontu imaju prost oblik.
 const SIMPLE := {"“": "\"", "”": "\"", "„": "\"", "’": "'", "‘": "'", "–": "-", "—": "-", "…": "...", "❤": "♥", "\uFE0F": "", "\t": " ", "\r": ""}
 
+var _which := 0                             # koje je pismo otvoreno
+var _other: PixelButton                     # vodi na drugo pismo
 var _lines: PackedStringArray = []
 var _view := Control.new()
 var _scroll := 0.0
@@ -34,7 +37,6 @@ func _init() -> void:
 
 
 func _build() -> void:
-	_lines = break_lines(read(), int(box.x) - 2 * MARGIN)
 	var h := 18 if Settings.is_phone() else 14
 	_view.size = Vector2(box.x - 2 * MARGIN, floorf((box.y - h - 24) / LINE) * LINE - 1)
 	_view.clip_contents = true
@@ -46,26 +48,62 @@ func _build() -> void:
 	back.pressed.connect(close)
 	add(back, box.x / 2 - 23, box.y - h - 8)
 	_first = back
+	if count() > 1:
+		_other = PixelButton.new("", 68, h, true)
+		_other.pressed.connect(func() -> void: _show_letter(1 - _which))
+		add(_other, MARGIN, back.position.y)
+	_show_letter(0)
+
+
+## Koliko pisama ima u kovcegu.
+static func count() -> int:
+	return 2 if FileAccess.file_exists(LETTERS[1].text) else 1
+
+
+func _show_letter(which: int) -> void:
+	_which = which
+	_lines = break_lines(read(which), int(box.x) - 2 * MARGIN)
+	_scroll = 0.0
+	_word = -1
+	_lit = false
+	_clock = 0.0
+	_hands_off = 0.0
+	if _other:
+		_other.label = "Letter %d" % (2 - which)
+		_other.queue_redraw()
 	_play_song()
+	_view.queue_redraw()
+	paper.queue_redraw()
 
 
 ## Svira dok je pismo otvoreno: kad se ekran zatvori, brise se i plejer.
 func _play_song() -> void:
-	if not ResourceLoader.exists(SONG):
-		return
-	var p := AudioStreamPlayer.new()
-	p.stream = load(SONG)
-	p.bus = "Music"
-	add_child(p)
-	p.play()
-	_player = p
-	_volume = VolumeBar.new(int(_first.size.y))
-	add(_volume, box.x - MARGIN - _volume.size.x, _first.position.y)
-	_map_words(FileAccess.get_file_as_string(TIMES))
+	var song: String = LETTERS[_which].song
+	var there := ResourceLoader.exists(song)
+	_map_words(FileAccess.get_file_as_string(LETTERS[_which].times) if there else "")
+	if not _player:
+		if not there:
+			return
+		_player = AudioStreamPlayer.new()
+		_player.bus = "Music"
+		_player.finished.connect(_song_over)
+		add_child(_player)
+		_volume = VolumeBar.new(int(_first.size.y))
+		add(_volume, box.x - MARGIN - _volume.size.x, _first.position.y)
+	_player.stream = load(song) if there else null
+	if there:
+		_player.play()
+
+
+## Posle prve pesme se samo izabere dugme za drugo pismo, pa na tastaturi vodi na njega obican Enter.
+func _song_over() -> void:
+	if _other and _which == 0:
+		_other.focus_quietly()
 
 
 ## Spoji reci pisma sa vremenima, redom kako se pojavljuju.
 func _map_words(times: String) -> void:
+	_times.clear()
 	var words: PackedStringArray = []
 	for row in times.split("\n", false):
 		var part := row.strip_edges().split("\t")
@@ -123,10 +161,11 @@ func _follow(delta: float) -> void:
 		paper.queue_redraw()
 
 
-static func read() -> String:
-	var t := FileAccess.get_file_as_string(FILE)
+static func read(which := 0) -> String:
+	var file: String = LETTERS[which].text
+	var t := FileAccess.get_file_as_string(file)
 	if t.is_empty():
-		push_error("Nema teksta pisma: " + FILE)
+		push_error("Nema teksta pisma: " + file)
 	return simplify(t)
 
 

@@ -222,10 +222,13 @@ func _letter() -> void:
 	Progress.finish_day(5, true)
 	ok("svih 13 artefakata otkljucava pismo", Progress.letter_unlocked(), true)
 	Progress.reset()
-	var t := LetterScreen.read()
-	ok("pismo postoji", t.length() > 20, true)
-	for c in t:
-		ok("font ima znak '%s'" % c, c == "\n" or Art.FONT.has_char(c.unicode_at(0)), true)
+	ok("oba pisma su tu", LetterScreen.count(), 2)
+	for i in LetterScreen.count():
+		var t := LetterScreen.read(i)
+		ok("pismo %d postoji" % (i + 1), t.length() > 20, true)
+		for c in t:
+			ok("font ima znak '%s'" % c, c == "\n" or Art.FONT.has_char(c.unicode_at(0)), true)
+		_song(i)
 	var hard := LetterScreen.simplify("„Čćžšđ” — it’s… ❤\uFE0F\r\n\nHello " + "w".repeat(90) + " end")
 	for c in hard:
 		ok("i posle zamene '%s'" % c, c == "\n" or Art.FONT.has_char(c.unicode_at(0)), true)
@@ -234,6 +237,26 @@ func _letter() -> void:
 		ok("red staje: " + l, Art.text_width(l) <= 208, true)
 	ok("nista se ne izgubi", "".join(lines).replace(" ", ""), hard.replace(" ", "").replace("\n", ""))
 	ok("prazan red ostaje", lines[1], "")
+
+
+## Pesma uz pismo: svaka otpevana rec ima svoje mesto u tekstu, a vremena idu redom i staju u pesmu.
+func _song(i: int) -> void:
+	var song: String = LetterScreen.LETTERS[i].song
+	ok("pesma %d postoji" % (i + 1), ResourceLoader.exists(song), true)
+	if not ResourceLoader.exists(song):
+		return
+	var s := LetterScreen.new()
+	s._which = i
+	s._lines = LetterScreen.break_lines(LetterScreen.read(i), 208)
+	s._map_words(FileAccess.get_file_as_string(LetterScreen.LETTERS[i].times))
+	ok("vremena %d postoje" % (i + 1), s._times.size() > 20, true)
+	ok("svaka otpevana rec je u pismu %d" % (i + 1), s._word_line.size(), s._times.size())
+	var sorted := s._times.duplicate()
+	sorted.sort()
+	ok("vremena %d idu redom" % (i + 1), s._times == sorted, true)
+	ok("vremena %d staju u pesmu" % (i + 1), s._times.is_empty() or s._times[-1] < (load(song) as AudioStream).get_length(), true)
+	for n: Node in [s._view, s.paper, s]:       # nisu u sceni, pa ih niko drugi ne brise
+		n.free()
 
 
 func _key_of(action: String) -> Key:

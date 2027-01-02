@@ -124,7 +124,7 @@ func _intro() -> void:
 
 func _make_buttons() -> void:
 	var phone := Settings.is_phone()
-	var second: Array = ["Read letter", _open_letter] if Progress.letter_unlocked() else ["Continue", _on_continue]
+	var second: Array = ["Read letters" if LetterScreen.count() > 1 else "Read letter", _open_letter] if Progress.letter_unlocked() else ["Continue", _on_continue]
 	var defs := [["New Game", _on_new_game], second, ["Collection", _open_collection], ["Settings", _open_settings]]
 	if not Settings.is_web():
 		defs.append(["Exit Game", get_tree().quit])
